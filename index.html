@@ -4,16 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ChronoLab — Universal Exam Timer, Stopwatch & Pace Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    // Configure clean open-center tabular numerals without dotted-zero monospace glyphs
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Segoe UI Variable Display"', '"Segoe UI Variable"', '"Segoe UI"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['"Segoe UI Variable Display"', '"Segoe UI"', 'Inter', 'system-ui', '-apple-system', 'sans-serif']
+            sans: ['"Comic Sans MS"', '"Comic Sans"', '"Comic Neue"', '"Chalkboard SE"', '"Segoe UI"', 'system-ui', 'sans-serif'],
+            mono: ['"Comic Sans MS"', '"Comic Sans"', '"Comic Neue"', '"Chalkboard SE"', '"Segoe UI"', 'system-ui', 'sans-serif']
           }
         }
       }
@@ -22,6 +23,11 @@
   <style>
     :root {
       color-scheme: dark;
+      --cosmic-font: "Comic Sans MS", "Comic Sans", "Comic Neue", "Chalkboard SE", system-ui, sans-serif;
+      --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Rounded", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+      --app-font: var(--cosmic-font);
+      --ios-font: var(--apple-font);
+      --saver-font: var(--cosmic-font), var(--apple-font);
     }
 
     * {
@@ -29,10 +35,16 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html, body {
+      font-family: var(--app-font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: geometricPrecision;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #07090e;
       color: #f8fafc;
       overflow-x: hidden;
@@ -42,14 +54,12 @@
         radial-gradient(ellipse 70% 50% at 50% 108%, rgba(16, 185, 129, 0.08), transparent 60%);
     }
 
-    /* Clean open-center tabular numerals — zero dots or slashes inside 0 */
     .tabular-nums-mono {
-      font-family: "Segoe UI Variable Display", "Segoe UI", 'Inter', system-ui, -apple-system, sans-serif;
-      font-variant-numeric: tabular-nums;
-      font-feature-settings: "tnum" 1, "zero" 0, "cv01" 0;
+      font-family: var(--app-font);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-feature-settings: "tnum" 1, "lnum" 1, "zero" 0, "cv01" 0;
     }
 
-    /* Bold high-contrast Windows 11 Obsidian Panel */
     .win-panel {
       background: linear-gradient(180deg, rgba(21, 27, 40, 0.94) 0%, rgba(14, 18, 27, 0.96) 100%);
       border: 1px solid rgba(255, 255, 255, 0.11);
@@ -123,45 +133,199 @@
       height: 100vh;
       z-index: 100;
       background-color: #000000;
+      font-family: var(--saver-font);
       user-select: none;
       overflow: hidden;
+      contain: strict;
     }
 
-    /* OLED StandBy-inspired Aurora Glow */
-    @keyframes auroraBreath {
-      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.55; }
-      50% { transform: translate(-50%, -50%) scale(1.06); opacity: 0.85; }
+    /* Clock screensaver uses Cosmic Sans / Apple screensaver font stack & shared theme tokens */
+    #standbyScreensaver,
+    #standbyScreensaver .tabular-nums-mono {
+      font-family: var(--saver-font);
     }
-    .ss-aurora-glow {
+
+    #standbyScreensaver[data-ios-theme="arctic"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #38bdf8;
+      --ios-muted: rgba(255, 255, 255, 0.55);
+    }
+
+    #standbyScreensaver[data-ios-theme="solar"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #facc15;
+      --ios-muted: rgba(255, 255, 255, 0.55);
+    }
+
+    #standbyScreensaver[data-ios-theme="aurora"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #30d158;
+      --ios-muted: rgba(255, 255, 255, 0.55);
+    }
+
+    #standbyScreensaver[data-ios-theme="mono"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #a1a1aa;
+      --ios-muted: rgba(255, 255, 255, 0.48);
+    }
+
+    /* =========================================================================
+       SIMPLE SCREEN SAVER (OLED PURE BLACK + WIDGET DOCK)
+       ========================================================================= */
+    .ios-standby-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 120;
+      background-color: #000000;
+      font-family: var(--saver-font);
+      user-select: none;
+      overflow: hidden;
+      contain: strict;
+    }
+
+    #timerSaver,
+    #stopwatchSaver {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.035) 0%, rgba(0, 0, 0, 0.98) 72%),
+        #000000;
+    }
+
+
+
+    #tsReadout,
+    #swsReadout,
+    #swsMs {
+      transform: translateZ(0);
+      backface-visibility: hidden;
+      will-change: contents;
+    }
+
+    /* Subtle iOS Night-Mode / StandBy Ambient Mesh */
+    .ios-standby-ambient {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      width: min(86vw, 860px);
-      height: min(56vh, 520px);
-      border-radius: 9999px;
-      background: radial-gradient(ellipse at center, rgba(2, 132, 199, 0.24) 0%, rgba(56, 189, 248, 0.08) 42%, transparent 72%);
-      filter: blur(28px);
-      animation: auroraBreath 8s ease-in-out infinite;
+      inset: 0;
       pointer-events: none;
-      transition: background 900ms ease;
-    }
-    .ss-aurora-glow.urgent-amber {
-      background: radial-gradient(ellipse at center, rgba(245, 158, 11, 0.28) 0%, rgba(251, 191, 36, 0.09) 42%, transparent 72%);
-    }
-    .ss-aurora-glow.sw-emerald {
-      background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.22) 0%, rgba(56, 189, 248, 0.08) 44%, transparent 72%);
+      transition: opacity 700ms ease, background 700ms ease;
     }
 
-    /* Anti-burn-in subtle pixel drift */
+    .ios-standby-layer[data-ios-theme="arctic"] .ios-standby-ambient {
+      background:
+        radial-gradient(circle at 24% 48%, rgba(56, 189, 248, 0.15) 0%, transparent 56%),
+        radial-gradient(circle at 76% 52%, rgba(14, 165, 233, 0.10) 0%, transparent 56%);
+    }
+
+    .ios-standby-layer[data-ios-theme="solar"] .ios-standby-ambient {
+      background:
+        radial-gradient(circle at 25% 48%, rgba(250, 204, 21, 0.14) 0%, transparent 56%),
+        radial-gradient(circle at 75% 52%, rgba(253, 224, 71, 0.08) 0%, transparent 56%);
+    }
+
+    .ios-standby-layer[data-ios-theme="aurora"] .ios-standby-ambient {
+      background:
+        radial-gradient(circle at 24% 48%, rgba(56, 189, 248, 0.15) 0%, transparent 56%),
+        radial-gradient(circle at 76% 52%, rgba(52, 211, 153, 0.11) 0%, transparent 56%);
+    }
+
+    .ios-standby-layer[data-ios-theme="mono"] .ios-standby-ambient {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 0%, transparent 62%);
+    }
+
+    /* Theme Color Tokens for Screen Saver Clock & Widgets */
+    .ios-standby-layer[data-ios-theme="arctic"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #38bdf8;
+      --ios-muted: rgba(255, 255, 255, 0.55);
+      --ios-widget-bg: rgba(28, 28, 30, 0.88);
+      --ios-widget-border: rgba(255, 255, 255, 0.12);
+      --ios-ring-track: rgba(56, 189, 248, 0.20);
+    }
+
+    .ios-standby-layer[data-ios-theme="solar"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #facc15;
+      --ios-muted: rgba(255, 255, 255, 0.55);
+      --ios-widget-bg: rgba(28, 28, 30, 0.88);
+      --ios-widget-border: rgba(255, 255, 255, 0.12);
+      --ios-ring-track: rgba(250, 204, 21, 0.20);
+    }
+
+    .ios-standby-layer[data-ios-theme="aurora"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #30d158;
+      --ios-muted: rgba(255, 255, 255, 0.55);
+      --ios-widget-bg: rgba(28, 28, 30, 0.88);
+      --ios-widget-border: rgba(255, 255, 255, 0.12);
+      --ios-ring-track: rgba(48, 209, 88, 0.20);
+    }
+
+    .ios-standby-layer[data-ios-theme="mono"] {
+      --ios-primary: #ffffff;
+      --ios-secondary: #a1a1aa;
+      --ios-muted: rgba(255, 255, 255, 0.48);
+      --ios-widget-bg: rgba(24, 24, 27, 0.88);
+      --ios-widget-border: rgba(255, 255, 255, 0.12);
+      --ios-ring-track: rgba(255, 255, 255, 0.16);
+    }
+
+    .ios-primary-text {
+      color: var(--ios-primary);
+    }
+
+    .ios-secondary-text {
+      color: var(--ios-secondary);
+    }
+
+    .ios-muted-text {
+      color: var(--ios-muted);
+    }
+
+    .ios-widget-card {
+      background: var(--ios-widget-bg);
+      border: 1px solid var(--ios-widget-border);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .ios-numerals {
+      font-family: var(--saver-font);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums lining-nums;
+      font-feature-settings: "tnum" 1, "lnum" 1, "zero" 0;
+      letter-spacing: -0.03em;
+    }
+
+    /* Blinking iOS Colon */
+    @keyframes iosColonPulse {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.32; }
+    }
+    .ios-colon-blink {
+      animation: iosColonPulse 1s infinite;
+    }
+
+    /* OLED Anti-Burn-In Pixel Drift */
     @keyframes standbyDrift {
       0%, 100% { transform: translate3d(0px, 0px, 0); }
-      25% { transform: translate3d(6px, -4px, 0); }
-      50% { transform: translate3d(-5px, 5px, 0); }
-      75% { transform: translate3d(-6px, -3px, 0); }
+      25% { transform: translate3d(5px, -4px, 0); }
+      50% { transform: translate3d(-4px, 4px, 0); }
+      75% { transform: translate3d(-5px, -3px, 0); }
     }
     .standby-drift-container {
       animation: standbyDrift 90s ease-in-out infinite;
       will-change: transform;
+    }
+
+    /* Hover Dock Pill */
+    .ios-dock-pill {
+      background: rgba(28, 28, 30, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
     }
   </style>
 </head>
@@ -169,91 +333,115 @@
 
   <!-- Non-Sticky Compact Windows 11 Title & Navigation Bar -->
   <header id="appHeader" class="border-b border-white/[0.10] bg-[#0a0d14]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500/25 to-emerald-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="13" r="8" />
-            <path d="M12 9v4l2.5 2.5" />
-            <path d="M9.5 2h5" />
-          </svg>
-        </div>
-        <div class="truncate">
-          <div class="flex items-center gap-2">
-            <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">ChronoLab</span>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/30">
-              Universal Exam Suite
-            </span>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500/25 to-emerald-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 2.5" />
+              <path d="M9.5 2h5" />
+            </svg>
           </div>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">ChronoLab</span>
+              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                v1.1.0
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Screen Saver Buttons (Above Section Buttons) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openFocusSaver('timer')"
+            title="Launch Timer Screen Saver (Shortcut: G)"
+            class="btn-press px-3.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-extrabold text-sky-300 flex items-center gap-2 shadow-sm"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5" /><path d="M9.5 2h5" /></svg>
+            <span>Timer Saver</span>
+          </button>
+          <button
+            type="button"
+            onclick="openFocusSaver('stopwatch')"
+            title="Launch Stopwatch Screen Saver (Shortcut: H)"
+            class="btn-press px-3.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-extrabold text-sky-300 flex items-center gap-2 shadow-sm"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 13l3-3" /><path d="M10 2h4" /><path d="M12 2v3" /></svg>
+            <span>Stopwatch Saver</span>
+          </button>
+          <button
+            type="button"
+            onclick="openFocusSaver('pomodoro')"
+            title="Launch Pomodoro Screen Saver (Shortcut: P)"
+            class="btn-press px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 flex items-center gap-2 shadow-sm"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2" /><path d="M12 2v3" /></svg>
+            <span>Pomodoro Saver</span>
+          </button>
+          <button
+            type="button"
+            onclick="openStandbyScreensaver()"
+            title="Launch Simple Screen Saver (Shortcut: F)"
+            class="btn-press px-3.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-xs font-extrabold text-amber-300 flex items-center gap-2 shadow-sm"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="4" />
+              <circle cx="8.5" cy="12" r="3" />
+              <path d="M14.5 9.5h4" />
+              <path d="M14.5 14.5h3" />
+            </svg>
+            <span>Simple Screen Saver</span>
+          </button>
         </div>
       </div>
 
-      <!-- Primary Section Switcher -->
-      <nav aria-label="Primary Sections" class="flex items-center p-1 rounded-xl bg-[#07090e] border border-white/[0.11]">
-        <button
-          id="nav-timer"
-          type="button"
-          onclick="switchSection('timer')"
-          class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
-        >
-          <span>Timer</span>
-          <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">1</kbd>
-        </button>
-        <button
-          id="nav-stopwatch"
-          type="button"
-          onclick="switchSection('stopwatch')"
-          class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
-        >
-          <span>Stopwatch</span>
-          <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">2</kbd>
-        </button>
-        <button
-          id="nav-calculator"
-          type="button"
-          onclick="switchSection('calculator')"
-          class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
-        >
-          <span>Exam Pace</span>
-          <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">3</kbd>
-        </button>
-      </nav>
-
-      <!-- Dual Screensaver Triggers -->
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          onclick="openTimerScreensaver()"
-          title="Launch Full-Screen Timer Screensaver (Shortcut: F)"
-          class="btn-press px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-bold text-sky-300 flex items-center gap-1.5"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-          </svg>
-          <span>Timer Screensaver</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="openStandbyScreensaver()"
-          title="Launch iOS StandBy-Style Live Clock Screensaver"
-          class="btn-press px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-300 flex items-center gap-1.5"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <polyline points="12 7 12 12 15 15" />
-          </svg>
-          <span>StandBy Clock</span>
-        </button>
+      <div class="flex items-center">
+        <nav aria-label="Primary Sections" class="flex items-center p-1 rounded-xl bg-[#07090e] border border-white/[0.11]">
+          <button
+            id="nav-timer"
+            type="button"
+            onclick="switchSection('timer')"
+            class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+          >
+            <span>Timer</span>
+            <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">1</kbd>
+          </button>
+          <button
+            id="nav-stopwatch"
+            type="button"
+            onclick="switchSection('stopwatch')"
+            class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+          >
+            <span>Stopwatch</span>
+            <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">2</kbd>
+          </button>
+          <button
+            id="nav-pomodoro"
+            type="button"
+            onclick="switchSection('pomodoro')"
+            class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+          >
+            <span>Pomodoro</span>
+            <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">3</kbd>
+          </button>
+          <button
+            id="nav-calculator"
+            type="button"
+            onclick="switchSection('calculator')"
+            class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+          >
+            <span>Exam Pace</span>
+            <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">4</kbd>
+          </button>
+        </nav>
       </div>
     </div>
   </header>
 
-  <!-- Inline Status / Notification Banner -->
   <div id="statusBanner" class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3 hidden">
     <div class="rounded-xl px-4 py-2.5 bg-sky-500/15 border border-sky-400/35 text-sky-100 text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
       <span id="statusBannerText">Ready.</span>
@@ -261,16 +449,13 @@
     </div>
   </div>
 
-  <!-- Main Workspace -->
   <main id="mainContent" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
 
     <!-- ==================== SECTION 1: COUNTDOWN TIMER ==================== -->
     <section id="section-timer" class="space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Left / Center: Bold Countdown Clock & Controls -->
         <div class="lg:col-span-7 win-panel rounded-2xl p-5 sm:p-8 flex flex-col items-center">
-          <!-- Session Label + Functional Awake Toggle Button -->
           <div class="w-full max-w-md mb-3 flex items-center gap-2">
             <label for="timerLabelInput" class="sr-only">Session Label</label>
             <input
@@ -292,12 +477,10 @@
             </button>
           </div>
 
-          <!-- Clear Awake Status -->
           <div class="w-full max-w-md mb-4 flex items-center justify-center text-[11px] text-slate-400 px-1">
             <span id="wakeLockStatusText" class="truncate text-center">Screen sleep allowed (click Awake to lock on).</span>
           </div>
 
-          <!-- Circular Ring + High-Contrast Digital Readout -->
           <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-1">
             <svg class="w-full h-full" viewBox="0 0 240 240">
               <circle
@@ -332,7 +515,6 @@
             </div>
           </div>
 
-          <!-- Linear Progress Bar -->
           <div class="w-full max-w-md h-2 rounded-full bg-[#07090e] border border-white/[0.06] overflow-hidden mt-4 mb-6">
             <div
               id="timerLinearBar"
@@ -341,7 +523,6 @@
             ></div>
           </div>
 
-          <!-- Primary Transport Controls -->
           <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
             <button
               id="timerStartPauseBtn"
@@ -385,32 +566,44 @@
 
             <button
               type="button"
-              onclick="openTimerScreensaver()"
+              onclick="openFocusSaver('stopwatch')"
+              class="btn-press px-4 py-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 font-bold text-sm"
+            >
+              Stopwatch Screen Saver
+            </button>
+            <button
+              type="button"
+              onclick="openFocusSaver('pomodoro')"
               class="btn-press px-4 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-bold text-sm"
             >
-              Full Screen
+              Pomodoro Saver
+            </button>
+            <button
+              type="button"
+              onclick="openStandbyScreensaver()"
+              class="btn-press px-4 py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-bold text-sm"
+            >
+              Simple Screen Saver
             </button>
           </div>
 
-          <!-- Custom HH:MM:SS Set Bar -->
           <div class="w-full max-w-md mt-6 pt-5 border-t border-white/[0.09]">
-            <div class="text-xs font-bold text-slate-300 mb-2.5 flex items-center justify-between">
-              <span>Custom Duration (HH : MM : SS)</span>
-              <span class="text-slate-400 font-mono text-[11px]">Space · R · F</span>
-            </div>
             <div class="grid grid-cols-4 gap-2">
               <div>
-                <input id="customHours" type="number" min="0" max="23" value="0" aria-label="Hours"
+                <input id="customHours" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Hours"
+                  oninput="sanitizeTwoDigitInput(this, 23)"
                   class="w-full text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl py-2 text-sm font-bold text-white outline-none" />
                 <span class="block text-[10px] font-bold text-center text-slate-400 mt-1">HR</span>
               </div>
               <div>
-                <input id="customMinutes" type="number" min="0" max="59" value="50" aria-label="Minutes"
+                <input id="customMinutes" type="text" inputmode="numeric" maxlength="2" value="50" aria-label="Minutes"
+                  oninput="sanitizeTwoDigitInput(this, 59)"
                   class="w-full text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl py-2 text-sm font-bold text-white outline-none" />
                 <span class="block text-[10px] font-bold text-center text-slate-400 mt-1">MIN</span>
               </div>
               <div>
-                <input id="customSeconds" type="number" min="0" max="59" value="0" aria-label="Seconds"
+                <input id="customSeconds" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="Seconds"
+                  oninput="sanitizeTwoDigitInput(this, 59)"
                   class="w-full text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl py-2 text-sm font-bold text-white outline-none" />
                 <span class="block text-[10px] font-bold text-center text-slate-400 mt-1">SEC</span>
               </div>
@@ -424,8 +617,22 @@
             </div>
           </div>
 
-          <!-- Acoustic Sound Profile & Study Focus Audio Controls -->
           <div class="w-full max-w-md mt-5 pt-5 border-t border-white/[0.09] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-300">Screen Saver Theme</span>
+              <select
+                id="iosStandbyThemeSelect"
+                onchange="onIosThemeChange()"
+                aria-label="Screen saver color theme"
+                class="bg-[#07090e] border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-300 outline-none focus:border-amber-400"
+              >
+                <option value="solar">Classic Solar (White &amp; Yellow)</option>
+                <option value="arctic">Arctic Cyan (White &amp; Sky Blue)</option>
+                <option value="aurora">Aurora (White &amp; Emerald)</option>
+                <option value="mono">Pure OLED Monochrome</option>
+              </select>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-bold text-slate-300">Completion Acoustic Chime</span>
               <div class="flex items-center gap-2">
@@ -450,7 +657,6 @@
               </div>
             </div>
 
-            <!-- Volume Slider -->
             <div class="flex items-center gap-3">
               <span class="text-[11px] font-semibold text-slate-400 w-14">Volume</span>
               <input
@@ -465,7 +671,6 @@
               <span id="soundVolumeLabel" class="tabular-nums-mono text-[11px] font-bold text-slate-300 w-9 text-right">70%</span>
             </div>
 
-            <!-- Pacing Interval Bell + Ambient Brown Noise Toggles -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <div class="win-subcard rounded-xl p-2.5 flex items-center justify-between gap-2">
                 <div>
@@ -504,24 +709,30 @@
           </div>
         </div>
 
-        <!-- Right Column: Saved Presets + Today's Focus Streak & Session Log -->
         <div class="lg:col-span-5 space-y-6">
-
-          <!-- Saved Timer Presets -->
           <div class="win-panel rounded-2xl p-5 sm:p-6">
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 class="text-base font-extrabold text-white">Saved Timers</h2>
-                <p class="text-xs text-slate-400">One click to load and start immediately</p>
+                <p id="savedTimersSubtitle" class="text-xs text-slate-400">Click a preset to load it into the timer</p>
               </div>
-              <span id="presetCountBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-md bg-[#07090e] border border-white/[0.1] text-sky-300">6</span>
+              <div class="flex items-center gap-2">
+                <button
+                  id="toggleManagePresetsBtn"
+                  type="button"
+                  onclick="toggleManagePresets()"
+                  title="Edit or delete saved timers"
+                  aria-label="Edit or delete saved timers"
+                  class="btn-press w-7 h-7 rounded-lg bg-[#07090e] hover:bg-sky-500/20 border border-white/[0.12] hover:border-sky-400/50 text-slate-300 hover:text-sky-300 flex items-center justify-center transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <span id="presetCountBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-md bg-[#07090e] border border-white/[0.1] text-sky-300">6</span>
+              </div>
             </div>
 
-            <div id="presetsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4">
-              <!-- Populated by JS -->
-            </div>
+            <div id="presetsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4"></div>
 
-            <!-- Add Custom Preset -->
             <div class="pt-3.5 border-t border-white/[0.09] flex items-center gap-2">
               <input
                 id="newPresetName"
@@ -548,7 +759,6 @@
             </div>
           </div>
 
-          <!-- Session Log & Daily Focus Total -->
           <div class="win-panel rounded-2xl p-5 sm:p-6">
             <div class="flex items-center justify-between mb-3.5">
               <div>
@@ -569,12 +779,10 @@
               </button>
             </div>
 
-            <div id="sessionLogList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-              <!-- Populated by JS -->
-            </div>
+            <div id="sessionLogList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
           </div>
-
         </div>
+
       </div>
     </section>
 
@@ -582,7 +790,6 @@
     <section id="section-stopwatch" class="hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Stopwatch Clock Panel -->
         <div class="lg:col-span-6 win-panel rounded-2xl p-6 sm:p-8 flex flex-col items-center">
           <span class="text-xs font-extrabold uppercase tracking-widest text-sky-400 mb-2">
             High-FPS Precision Stopwatch
@@ -624,21 +831,21 @@
             </button>
             <button
               type="button"
-              onclick="openStopwatchScreensaver()"
-              title="Launch Full-Screen Stopwatch Screensaver (Shortcut: S or F)"
-              class="btn-press px-4 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-bold text-sm flex items-center gap-1.5"
+              onclick="openStandbyScreensaver()"
+              title="Launch Simple Screen Saver"
+              class="btn-press px-4 py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 font-bold text-sm"
             >
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-                <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-                <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-                <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-              </svg>
-              <span>Stopwatch Screensaver</span>
+              Simple Screen Saver
+            </button>
+            <button
+              type="button"
+              onclick="openFocusSaver('stopwatch')"
+              class="btn-press px-4 py-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 font-bold text-sm"
+            >
+              Stopwatch Screen Saver
             </button>
           </div>
 
-          <!-- Quick Stats Row -->
           <div class="grid grid-cols-3 gap-3 w-full mt-7 pt-5 border-t border-white/[0.09] text-center">
             <div class="win-subcard rounded-xl p-3">
               <div class="text-[11px] font-bold text-slate-400">Laps</div>
@@ -655,11 +862,10 @@
           </div>
         </div>
 
-        <!-- Laps Table Panel -->
         <div class="lg:col-span-6 win-panel rounded-2xl p-5 sm:p-6">
           <div class="flex items-center justify-between mb-4">
             <div>
-              <h2 class="text-base font-extrabold text-white">Lap Splits & Deltas</h2>
+              <h2 class="text-base font-extrabold text-white">Lap Splits &amp; Deltas</h2>
               <p class="text-xs text-slate-400">Track question-by-question or section intervals</p>
             </div>
             <div class="flex items-center gap-3">
@@ -703,11 +909,178 @@
       </div>
     </section>
 
+    <!-- ==================== SECTION 2.5: POMODORO SESSION ==================== -->
+    <section id="section-pomodoro" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <div class="lg:col-span-7 win-panel rounded-2xl p-5 sm:p-8 flex flex-col items-center">
+          <div class="w-full max-w-md mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button
+                id="pmMode25Btn"
+                type="button"
+                onclick="selectPomodoroFocusPreset(25)"
+                class="btn-press px-3.5 py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/50 text-xs font-extrabold text-sky-200"
+              >
+                25m Pomodoro
+              </button>
+              <button
+                id="pmMode50Btn"
+                type="button"
+                onclick="selectPomodoroFocusPreset(50)"
+                class="btn-press px-3.5 py-1.5 rounded-xl bg-[#07090e] hover:bg-[#121826] border border-white/[0.12] text-xs font-extrabold text-slate-300"
+              >
+                50m Pomodoro
+              </button>
+            </div>
+            <span id="pmCyclePill" class="tabular-nums-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              Cycle #1
+            </span>
+          </div>
+
+          <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-2">
+            <svg class="w-full h-full" viewBox="0 0 240 240">
+              <circle
+                cx="120" cy="120" r="106"
+                fill="none"
+                stroke="rgba(148, 163, 184, 0.14)"
+                stroke-width="11"
+              />
+              <circle
+                id="pmRingCircle"
+                class="progress-ring-circle"
+                cx="120" cy="120" r="106"
+                fill="none"
+                stroke="#10b981"
+                stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="666.02"
+                stroke-dashoffset="0"
+              />
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <span id="pmSectionPhaseBadge" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400 mb-1.5">
+                Focus Block
+              </span>
+              <div id="pmSectionDisplay" class="tabular-nums-mono text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+                25:00
+              </div>
+              <div id="pmSectionCaption" class="mt-2 text-xs font-semibold text-slate-400 tabular-nums-mono">
+                25m Focus · Next Break: 5m
+              </div>
+            </div>
+          </div>
+
+          <div class="w-full max-w-md h-2 rounded-full bg-[#07090e] border border-white/[0.06] overflow-hidden mt-4 mb-6">
+            <div
+              id="pmSectionLinearBar"
+              class="h-full w-full bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-300 transition-none"
+              style="transform: scaleX(1); transform-origin: left center; will-change: transform;"
+            ></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
+            <button
+              id="pmSectionStartBtn"
+              type="button"
+              onclick="togglePomodoro()"
+              class="btn-press px-7 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 min-w-[132px]"
+            >
+              Start
+            </button>
+            <button
+              type="button"
+              onclick="skipPomodoroPhase()"
+              class="btn-press px-4 py-3 rounded-xl bg-[#151b28] hover:bg-[#1e2738] border border-white/[0.11] text-slate-200 font-bold text-sm"
+            >
+              Next Phase
+            </button>
+            <button
+              type="button"
+              onclick="resetPomodoro()"
+              class="btn-press px-4 py-3 rounded-xl bg-[#0b0f17] hover:bg-[#151b28] border border-white/[0.11] text-slate-300 font-bold text-sm"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onclick="openFocusSaver('pomodoro')"
+              class="btn-press px-4 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-bold text-sm"
+            >
+              Pomodoro Saver
+            </button>
+          </div>
+
+          <!-- Breaks Selector (5m Break, 10m Break & Extra Breaks) -->
+          <div class="w-full max-w-md mt-6 pt-5 border-t border-white/[0.09] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-200">Breaks</span>
+              <button
+                id="pmLoopToggleBtn"
+                type="button"
+                onclick="togglePmContinuousLoop()"
+                class="btn-press px-3 py-1.5 rounded-md bg-amber-400 hover:bg-amber-300 border-b-4 border-amber-600 text-[11px] font-black uppercase tracking-wider text-slate-950 shadow-sm"
+              >
+                Auto-Repeat: On
+              </button>
+            </div>
+
+            <div id="pmBreaksGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input
+                id="newBreakLabel"
+                type="text"
+                placeholder="Break name (e.g. Walk)"
+                class="flex-1 min-w-0 bg-[#07090e] border border-white/[0.11] focus:border-emerald-400 rounded-xl px-3 py-2 text-xs font-medium text-white placeholder-slate-500 outline-none"
+              />
+              <input
+                id="newBreakMins"
+                type="number"
+                min="1"
+                max="120"
+                placeholder="Min"
+                aria-label="Break minutes"
+                class="w-20 tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-emerald-400 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder-slate-500 outline-none text-center"
+              />
+              <button
+                type="button"
+                onclick="addCustomBreak()"
+                class="btn-press px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold shrink-0"
+              >
+                + Break
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+          <div class="win-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-3.5">
+              <div>
+                <h2 class="text-base font-extrabold text-white">Pomodoro Cycle Log</h2>
+              </div>
+              <button
+                type="button"
+                onclick="clearPomodoroLog()"
+                class="text-xs font-bold text-slate-400 hover:text-rose-300 transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div id="pmHistoryList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
     <!-- ==================== SECTION 3: UNIVERSAL EXAM PACE CALCULATOR ==================== -->
     <section id="section-calculator" class="hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Subject Question & Pace Inputs -->
         <div class="lg:col-span-7 win-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.09]">
             <div>
@@ -738,12 +1111,8 @@
             </div>
           </div>
 
-          <!-- Dynamic Subject Rows Container -->
-          <div id="subjectRowsContainer" class="space-y-3">
-            <!-- Populated dynamically by JS -->
-          </div>
+          <div id="subjectRowsContainer" class="space-y-3"></div>
 
-          <!-- Add Custom Subject Row -->
           <div class="pt-3 border-t border-white/[0.09] flex flex-wrap sm:flex-nowrap items-center gap-2">
             <input
               id="newSubjectName"
@@ -779,7 +1148,6 @@
           </div>
         </div>
 
-        <!-- Calculated Total & Launch Into Timer -->
         <div class="lg:col-span-5 win-panel rounded-2xl p-6 space-y-5">
           <div>
             <div class="flex items-center justify-between gap-2">
@@ -794,17 +1162,11 @@
             </p>
           </div>
 
-          <!-- Multi-Subject Distribution Bar & Breakdown -->
           <div class="space-y-2.5">
-            <div id="calcDistributionBar" class="h-3 w-full rounded-full bg-[#07090e] border border-white/[0.08] overflow-hidden flex">
-              <!-- Populated dynamically by JS -->
-            </div>
-            <div id="calcLegendList" class="space-y-1.5 text-xs font-bold text-slate-300 tabular-nums-mono">
-              <!-- Populated dynamically by JS -->
-            </div>
+            <div id="calcDistributionBar" class="h-3 w-full rounded-full bg-[#07090e] border border-white/[0.08] overflow-hidden flex"></div>
+            <div id="calcLegendList" class="space-y-1.5 text-xs font-bold text-slate-300 tabular-nums-mono"></div>
           </div>
 
-          <!-- Optional Buffer Toggle -->
           <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0b0f17] border border-white/[0.09] cursor-pointer">
             <div>
               <div class="text-xs sm:text-sm font-bold text-slate-200">Add 10-minute review / answer-sheet buffer</div>
@@ -818,7 +1180,6 @@
             />
           </label>
 
-          <!-- Action Buttons -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <button
               type="button"
@@ -842,187 +1203,43 @@
 
   </main>
 
-  <!-- ==================== SCREENSAVER MODE A: OLED STANDBY-STYLE TIMER ==================== -->
-  <div
-    id="timerScreensaver"
-    class="screensaver-layer hidden flex-col items-center justify-center p-6 cursor-pointer"
-    onmousemove="revealTimerScreensaverControls()"
-    onclick="closeTimerScreensaver()"
-  >
-    <div id="ssTimerAurora" class="ss-aurora-glow"></div>
-
-    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center w-full max-w-6xl">
-      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] backdrop-blur-md mb-4 sm:mb-6">
-        <span id="ssTimerStatusDot" class="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span id="ssTimerStatusTag" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-sky-400">
-          Focus
-        </span>
-        <span class="text-white/20">•</span>
-        <span id="ssTimerSessionLabel" class="text-xs sm:text-sm font-bold text-slate-200 tracking-wide">
-          Focused Study Block
-        </span>
-      </div>
-
-      <div
-        id="ssTimerBigClock"
-        class="tabular-nums-mono font-extrabold text-white leading-none"
-        style="font-size: clamp(5.5rem, 19.5vw, 17.5rem); letter-spacing: -0.04em;"
-      >
-        00:50:00
-      </div>
-
-      <div class="w-full max-w-2xl h-2 rounded-full bg-white/[0.08] overflow-hidden mt-7 sm:mt-9">
-        <div
-          id="ssTimerProgressBar"
-          class="h-full w-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400"
-          style="transform: scaleX(1); transform-origin: left center; will-change: transform;"
-        ></div>
-      </div>
-
-      <div class="mt-4 sm:mt-5 flex items-center justify-center gap-3 text-xs sm:text-base font-bold text-slate-400 tabular-nums-mono">
-        <span id="ssTimerEndsAt">Ends at 08:26 PM</span>
-        <span class="text-white/20">•</span>
-        <span id="ssTimerPercentLeft" class="text-sky-300">100% remaining</span>
-      </div>
-    </div>
-
-    <div
-      id="ssTimerControls"
-      onclick="event.stopPropagation()"
-      class="fixed bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 rounded-full bg-white/[0.07] backdrop-blur-xl transition-opacity duration-500 opacity-0 pointer-events-auto"
-    >
-      <button
-        id="ssTimerStartPauseBtn"
-        type="button"
-        onclick="toggleTimer()"
-        class="btn-press px-5 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm"
-      >
-        Pause
-      </button>
-      <button
-        type="button"
-        onclick="adjustTimerSeconds(60)"
-        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white font-bold text-xs sm:text-sm tabular-nums-mono"
-      >
-        +1m
-      </button>
-      <button
-        type="button"
-        onclick="closeTimerScreensaver()"
-        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-rose-500/30 text-slate-200 font-bold text-xs sm:text-sm"
-      >
-        Exit
-      </button>
-    </div>
-  </div>
-
-  <!-- ==================== SCREENSAVER MODE B: OLED STANDBY STOPWATCH ==================== -->
-  <div
-    id="stopwatchScreensaver"
-    class="screensaver-layer hidden flex-col items-center justify-center p-6 cursor-pointer"
-    onmousemove="revealStopwatchScreensaverControls()"
-    onclick="closeStopwatchScreensaver()"
-  >
-    <div class="ss-aurora-glow sw-emerald"></div>
-
-    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center w-full max-w-6xl">
-      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] backdrop-blur-md mb-4 sm:mb-6">
-        <span id="ssSwStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="ssSwStatusTag" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-emerald-400">
-          Stopwatch
-        </span>
-      </div>
-
-      <div class="flex items-baseline justify-center gap-1 sm:gap-3">
-        <div
-          id="ssSwBigClock"
-          class="tabular-nums-mono font-extrabold text-white leading-none"
-          style="font-size: clamp(5rem, 18.5vw, 16.5rem); letter-spacing: -0.04em;"
-        >
-          00:00:00
-        </div>
-        <div
-          id="ssSwCentis"
-          class="tabular-nums-mono font-extrabold text-emerald-400 leading-none"
-          style="font-size: clamp(2.1rem, 6.5vw, 5.5rem); letter-spacing: -0.03em;"
-        >
-          .00
-        </div>
-      </div>
-
-      <div class="mt-6 sm:mt-8 inline-flex items-center gap-3 px-5 py-2 rounded-full bg-white/[0.04] text-xs sm:text-base font-bold text-slate-300 tabular-nums-mono">
-        <span id="ssSwLapNumber" class="text-emerald-300">Lap 1</span>
-        <span class="text-white/20">•</span>
-        <span id="ssSwCurrentSplit">Split 00:00:00.00</span>
-      </div>
-    </div>
-
-    <div
-      id="ssSwControls"
-      onclick="event.stopPropagation()"
-      class="fixed bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 rounded-full bg-white/[0.07] backdrop-blur-xl transition-opacity duration-500 opacity-0 pointer-events-auto"
-    >
-      <button
-        id="ssSwStartPauseBtn"
-        type="button"
-        onclick="toggleStopwatch()"
-        class="btn-press px-5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm"
-      >
-        Start
-      </button>
-      <button
-        id="ssSwLapBtn"
-        type="button"
-        onclick="recordLap()"
-        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white font-bold text-xs sm:text-sm"
-      >
-        Lap (Space)
-      </button>
-      <button
-        type="button"
-        onclick="closeStopwatchScreensaver()"
-        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-rose-500/30 text-slate-200 font-bold text-xs sm:text-sm"
-      >
-        Exit
-      </button>
-    </div>
-  </div>
-
   <!-- ==================== SCREENSAVER MODE C: STANDBY LIVE CLOCK ==================== -->
   <!-- Zero visible buttons. Left-clicking anywhere on the screen immediately exits back to the app. -->
   <div
     id="standbyScreensaver"
+    data-ios-theme="solar"
     class="screensaver-layer hidden flex-col items-center justify-center p-6 cursor-pointer"
     onclick="closeStandbyScreensaver()"
   >
-    <div class="standby-drift-container flex flex-col items-center justify-center text-center w-full">
+    <div class="ios-standby-ambient"></div>
+    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center w-full">
       <div
         id="standbyDateLine"
-        class="text-sm sm:text-xl md:text-2xl font-extrabold uppercase tracking-[0.26em] text-amber-400/90 mb-3 sm:mb-5"
+        class="ios-secondary-text text-sm sm:text-lg md:text-xl font-semibold uppercase tracking-[0.26em] mb-3 sm:mb-4"
       >
         FRIDAY, DECEMBER 11
       </div>
 
-      <div class="flex items-baseline justify-center gap-2 sm:gap-4">
+      <div class="flex items-baseline justify-center gap-2.5 sm:gap-4">
         <div
           id="standbyMainTime"
-          class="tabular-nums-mono font-black text-white leading-none"
-          style="font-size: clamp(4.75rem, 21vw, 16.5rem); letter-spacing: -0.04em;"
+          class="tabular-nums-mono ios-primary-text font-semibold leading-none"
+          style="font-size: clamp(4.25rem, 17.5vw, 13.75rem); letter-spacing: -0.03em;"
         >
           07:55
         </div>
-        <div class="flex flex-col items-start justify-end pb-2 sm:pb-4">
+        <div class="flex flex-col items-start justify-end pb-2 sm:pb-3.5">
           <span
             id="standbySeconds"
-            class="tabular-nums-mono font-extrabold text-amber-400 leading-none"
-            style="font-size: clamp(1.5rem, 4.5vw, 3.75rem);"
+            class="tabular-nums-mono ios-secondary-text font-semibold leading-none"
+            style="font-size: clamp(1.4rem, 4vw, 3.25rem);"
           >
             00
           </span>
           <span
             id="standbyAmPm"
-            class="font-extrabold tracking-widest text-slate-400 uppercase mt-1"
-            style="font-size: clamp(0.9rem, 2.2vw, 1.75rem);"
+            class="ios-muted-text font-semibold tracking-widest uppercase mt-1"
+            style="font-size: clamp(0.85rem, 1.9vw, 1.55rem);"
           >
             PM
           </span>
@@ -1031,24 +1248,122 @@
 
       <div
         id="standbyActiveTimerPill"
-        class="hidden mt-8 px-4 py-1.5 rounded-full bg-white/[0.06] text-xs sm:text-sm font-bold text-sky-300 tabular-nums-mono"
+        class="hidden mt-8 px-4 py-1.5 rounded-full bg-white/[0.06] text-xs sm:text-sm font-bold ios-secondary-text tabular-nums-mono"
       >
         Timer · 00:50:00
       </div>
     </div>
   </div>
 
+  <!-- ==================== TIMER SCREEN SAVER ==================== -->
+  <div
+    id="timerSaver"
+    data-ios-theme="solar"
+    class="ios-standby-layer hidden flex-col items-center justify-center p-6 sm:p-10 cursor-pointer"
+    onmousemove="revealFocusControls()"
+    onclick="closeFocusSaver()"
+  >
+    <div class="ios-standby-ambient"></div>
+    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center w-full max-w-5xl">
+      <div id="tsLabel" class="ios-secondary-text text-sm sm:text-xl font-extrabold uppercase tracking-[0.26em] mb-4 sm:mb-6">Focused Study Block</div>
+      <div id="tsReadout" class="ios-numerals ios-primary-text leading-none" style="font-size: clamp(3.4rem, 16vw, 12.5rem);">00:50:00</div>
+      <div class="w-full max-w-md h-1.5 rounded-full bg-white/[0.10] overflow-hidden mt-6 sm:mt-8">
+        <div id="tsProgressBar" class="h-full w-full rounded-full transition-none" style="background-color: var(--ios-secondary); transform: scaleX(1); transform-origin: left center; will-change: transform;"></div>
+      </div>
+      <div id="tsStatus" class="ios-muted-text font-extrabold tracking-widest uppercase mt-4" style="font-size: clamp(0.85rem, 2vw, 1.35rem);">Ready</div>
+    </div>
+    <div
+      id="timerSaverDock"
+      onclick="event.stopPropagation()"
+      class="ios-dock-pill fixed bottom-7 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-full transition-opacity duration-500 opacity-0"
+    >
+      <button type="button" onclick="cycleIosTheme()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-amber-300">Theme</button>
+      <button type="button" onclick="toggleTimer(); updateFocusSaverView()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-white"><span id="tsToggleText">Start</span></button>
+      <button type="button" onclick="adjustTimerSeconds(60)" class="btn-press px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-slate-200">+1m</button>
+      <button type="button" onclick="adjustTimerSeconds(300)" class="btn-press px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-slate-200">+5m</button>
+      <button type="button" onclick="resetTimer(); updateFocusSaverView()" class="btn-press px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-slate-200">Reset</button>
+      <button type="button" onclick="closeFocusSaver()" class="btn-press px-3.5 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-xs font-bold text-rose-200">Exit</button>
+    </div>
+  </div>
+
+  <!-- ==================== POMODORO SCREEN SAVER ==================== -->
+  <div
+    id="pomodoroSaver"
+    data-ios-theme="solar"
+    class="ios-standby-layer hidden flex-col items-center justify-center p-6 sm:p-10 cursor-pointer"
+    onmousemove="revealFocusControls()"
+    onclick="closeFocusSaver()"
+  >
+    <div class="ios-standby-ambient"></div>
+    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center w-full max-w-5xl">
+      <div id="pmLabel" class="ios-secondary-text text-sm sm:text-xl font-extrabold uppercase tracking-[0.26em] mb-4 sm:mb-6">Pomodoro Focus · Cycle #1</div>
+      <div id="pmReadout" class="ios-numerals ios-primary-text leading-none" style="font-size: clamp(3.4rem, 16vw, 12.5rem);">25:00</div>
+      <div class="w-full max-w-md h-1.5 rounded-full bg-white/[0.10] overflow-hidden mt-6 sm:mt-8">
+        <div id="pmProgressBar" class="h-full w-full rounded-full transition-none" style="background-color: var(--ios-secondary); transform: scaleX(1); transform-origin: left center; will-change: transform;"></div>
+      </div>
+      <div id="pmStatus" class="ios-muted-text font-extrabold tracking-widest uppercase mt-4" style="font-size: clamp(0.85rem, 2vw, 1.35rem);">25m Focus · Ready</div>
+    </div>
+    <div
+      id="pomodoroSaverDock"
+      onclick="event.stopPropagation()"
+      class="ios-dock-pill fixed bottom-7 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-full transition-opacity duration-500 opacity-0"
+    >
+      <button type="button" onclick="cycleIosTheme()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-amber-300">Theme</button>
+      <button type="button" onclick="togglePomodoro()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-white"><span id="pmToggleText">Start</span></button>
+      <button type="button" onclick="switchPomodoroPhase('focus')" class="btn-press px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-emerald-300">Focus</button>
+      <button type="button" onclick="switchPomodoroPhase('short')" class="btn-press px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-sky-300">Short Break</button>
+      <button type="button" onclick="resetPomodoro()" class="btn-press px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-slate-200">Reset</button>
+      <button type="button" onclick="closeFocusSaver()" class="btn-press px-3.5 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-xs font-bold text-rose-200">Exit</button>
+    </div>
+  </div>
+
+  <!-- ==================== STOPWATCH SCREEN SAVER ==================== -->
+  <div
+    id="stopwatchSaver"
+    data-ios-theme="solar"
+    class="ios-standby-layer hidden flex-col items-center justify-center p-6 sm:p-10 cursor-pointer"
+    onmousemove="revealFocusControls()"
+    onclick="closeFocusSaver()"
+  >
+    <div class="ios-standby-ambient"></div>
+    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center">
+      <div id="swsStatus" class="ios-secondary-text text-sm sm:text-xl font-extrabold uppercase tracking-[0.26em] mb-4 sm:mb-6">Stopwatch</div>
+      <div class="flex items-baseline justify-center gap-2 sm:gap-3">
+        <div id="swsReadout" class="ios-numerals ios-primary-text leading-none" style="font-size: clamp(3rem, 14vw, 11rem);">00:00:00</div>
+        <div id="swsMs" class="ios-numerals ios-secondary-text leading-none" style="font-size: clamp(1.4rem, 5vw, 4rem);">.000</div>
+      </div>
+      <div id="swsLap" class="ios-muted-text font-extrabold tracking-widest uppercase mt-5" style="font-size: clamp(0.85rem, 2vw, 1.4rem);">No laps yet</div>
+    </div>
+    <div
+      id="stopwatchSaverDock"
+      onclick="event.stopPropagation()"
+      class="ios-dock-pill fixed bottom-7 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-full transition-opacity duration-500 opacity-0"
+    >
+      <button type="button" onclick="cycleIosTheme()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-amber-300">Theme</button>
+      <button type="button" onclick="toggleStopwatch(); updateFocusSaverView()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-white"><span id="swsToggleText">Start</span></button>
+      <button type="button" onclick="recordLap(); updateFocusSaverView()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-slate-200">Lap</button>
+      <button type="button" onclick="resetStopwatch(); updateFocusSaverView()" class="btn-press px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-xs font-bold text-slate-200">Reset</button>
+      <button type="button" onclick="closeFocusSaver()" class="btn-press px-3.5 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-xs font-bold text-rose-200">Exit</button>
+    </div>
+  </div>
+
   <script>
-    /* =========================================================================
-       STORAGE KEYS & UNIVERSAL EXAM PROFILES
-       ========================================================================= */
     const STORAGE_KEYS = {
       PRESETS: 'chronolab_timer_presets_v3',
       SESSIONS: 'chronolab_sessions_v3',
       SOUND_PROFILE: 'chronolab_sound_profile_v3',
       SOUND_VOLUME: 'chronolab_sound_volume_v3',
       EXAM_PROFILE: 'chronolab_exam_profile_v3',
-      EXAM_SUBJECTS: 'chronolab_exam_subjects_v3'
+      EXAM_SUBJECTS: 'chronolab_exam_subjects_v3',
+      IOS_THEME: 'chronolab_ios_standby_theme_v101'
+    };
+
+    const IOS_THEMES = ['solar', 'arctic', 'aurora', 'mono'];
+    const IOS_THEME_LABELS = {
+      solar: 'Solar',
+      arctic: 'Arctic Cyan',
+      aurora: 'Aurora',
+      mono: 'Monochrome'
     };
 
     const DEFAULT_PRESETS = [
@@ -1061,12 +1376,12 @@
     ];
 
     const SUBJECT_COLORS = [
-      '#38bdf8', // sky
-      '#fbbf24', // amber
-      '#34d399', // emerald
-      '#a78bfa', // violet
-      '#f472b6', // pink
-      '#fb923c'  // orange
+      '#38bdf8',
+      '#fbbf24',
+      '#34d399',
+      '#a78bfa',
+      '#f472b6',
+      '#fb923c'
     ];
 
     const EXAM_PROFILES = {
@@ -1121,58 +1436,44 @@
     };
 
     const RING_CIRCUMFERENCE = 2 * Math.PI * 106;
+    const IOS_WIDGET_RING_CIRCUMFERENCE = 2 * Math.PI * 26;
 
     let activeSection = 'timer';
+    let iosTheme = IOS_THEME_LABELS[loadString(STORAGE_KEYS.IOS_THEME, 'solar')] ? loadString(STORAGE_KEYS.IOS_THEME, 'solar') : 'solar';
     let soundProfile = loadString(STORAGE_KEYS.SOUND_PROFILE, 'felt');
     let soundVolume = loadNumber(STORAGE_KEYS.SOUND_VOLUME, 70);
 
-    // Exam Calculator state
     let currentExamProfileKey = loadString(STORAGE_KEYS.EXAM_PROFILE, 'universal');
     let examSubjects = loadExamSubjects(currentExamProfileKey);
 
-    // Timer state
     let timerTotalMs = 50 * 60 * 1000;
     let timerRemainingMs = 50 * 60 * 1000;
     let timerRunning = false;
     let timerLastTick = 0;
 
-    // Optional per-question pacing bell state
     let pacingIntervalSec = 0;
     let pacingAccumulatorMs = 0;
 
-    // Stopwatch state
     let swElapsedMs = 0;
     let swRunning = false;
     let swLastTick = 0;
     let swLaps = [];
 
-    // Screensaver states
-    let timerScreensaverOpen = false;
-    let stopwatchScreensaverOpen = false;
     let standbyScreensaverOpen = false;
-    let ssControlsFadeTimeout = null;
-    let ssSwControlsFadeTimeout = null;
+    let standbyControlsTimeout = null;
 
-    // Awake / Wake Lock state (supports Electron powerSaveBlocker + browser Wake Lock)
     let wakeLockActive = false;
     let wakeLockSentinel = null;
 
-    // Shared AudioContext & Brown Noise nodes
     let sharedAudioCtx = null;
     let brownNoiseRunning = false;
     let brownNoiseGain = null;
     let brownNoiseSource = null;
 
-    // Presets & Sessions
     let presets = loadPresets();
     let sessions = loadSessions();
-
-    // Shared RAF loop ID
     let rafId = null;
 
-    /* =========================================================================
-       SAFE STORAGE HELPERS
-       ========================================================================= */
     function loadString(key, fallback) {
       try {
         const val = localStorage.getItem(key);
@@ -1199,6 +1500,33 @@
       }
     }
 
+    function applyIosTheme() {
+      ['standbyScreensaver', 'timerSaver', 'pomodoroSaver', 'stopwatchSaver'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('data-ios-theme', iosTheme);
+      });
+
+      const sel = document.getElementById('iosStandbyThemeSelect');
+      if (sel && sel.value !== iosTheme) {
+        sel.value = iosTheme;
+      }
+      saveString(STORAGE_KEYS.IOS_THEME, iosTheme);
+    }
+
+    function onIosThemeChange() {
+      const val = document.getElementById('iosStandbyThemeSelect').value;
+      iosTheme = IOS_THEME_LABELS[val] ? val : 'solar';
+      applyIosTheme();
+    }
+
+    function cycleIosTheme() {
+      const idx = IOS_THEMES.indexOf(iosTheme);
+      iosTheme = IOS_THEMES[(idx + 1) % IOS_THEMES.length];
+      applyIosTheme();
+      revealStandbyControls();
+      revealFocusControls();
+    }
+
     function cloneProfileSubjects(profileKey) {
       const profile = EXAM_PROFILES[profileKey] || EXAM_PROFILES.universal;
       return profile.subjects.map((s) => ({ ...s }));
@@ -1209,10 +1537,7 @@
         const raw = localStorage.getItem(STORAGE_KEYS.EXAM_SUBJECTS);
         if (!raw) return cloneProfileSubjects(profileKey);
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-        return cloneProfileSubjects(profileKey);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : cloneProfileSubjects(profileKey);
       } catch (_) {
         return cloneProfileSubjects(profileKey);
       }
@@ -1257,9 +1582,6 @@
       } catch (_) {}
     }
 
-    /* =========================================================================
-       INLINE BANNER
-       ========================================================================= */
     function showStatusBanner(message) {
       const banner = document.getElementById('statusBanner');
       const text = document.getElementById('statusBannerText');
@@ -1271,9 +1593,6 @@
       document.getElementById('statusBanner').classList.add('hidden');
     }
 
-    /* =========================================================================
-       NATIVE ELECTRON powerSaveBlocker + BROWSER WAKE LOCK INTEGRATION
-       ========================================================================= */
     function hasElectronIpc() {
       try {
         return typeof window !== 'undefined' && typeof window.require === 'function';
@@ -1311,11 +1630,7 @@
           const { ipcRenderer } = window.require('electron');
           const result = await ipcRenderer.invoke('toggle-awake', wantAwake);
           wakeLockActive = Boolean(result);
-          updateWakeButtonUI(
-            wakeLockActive
-              ? 'Display Wake Lock active.'
-              : 'Screen sleep allowed.'
-          );
+          updateWakeButtonUI(wakeLockActive ? 'Display Wake Lock active.' : 'Screen sleep allowed.');
           return;
         } catch (_err) {
           if (!wantAwake) {
@@ -1323,7 +1638,6 @@
             updateWakeButtonUI('Screen sleep allowed.');
             return;
           }
-          // Fall through to browser Wake Lock API if IPC handler isn't registered
         }
       }
 
@@ -1372,9 +1686,6 @@
       }
     });
 
-    /* =========================================================================
-       WARM ACOUSTIC WEB AUDIO ENGINE (NO HARSH/DIGITAL BEEPS)
-       ========================================================================= */
     function getAudioContext() {
       if (!sharedAudioCtx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1482,9 +1793,6 @@
       pacingAccumulatorMs = 0;
     }
 
-    /* =========================================================================
-       AMBIENT BROWN NOISE FOCUS GENERATOR (WEB AUDIO)
-       ========================================================================= */
     function toggleBrownNoise() {
       const btn = document.getElementById('brownNoiseToggleBtn');
       if (brownNoiseRunning) {
@@ -1535,100 +1843,11 @@
     }
 
     /* =========================================================================
-       SCREENSAVER MODE A: OLED STANDBY-STYLE TIMER
-       ========================================================================= */
-    function openTimerScreensaver() {
-      if (standbyScreensaverOpen) closeStandbyScreensaver();
-      if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
-      timerScreensaverOpen = true;
-      const overlay = document.getElementById('timerScreensaver');
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-
-      if (overlay.requestFullscreen && !document.fullscreenElement) {
-        overlay.requestFullscreen().catch(() => {});
-      }
-
-      renderTimerVisuals();
-      revealTimerScreensaverControls();
-    }
-
-    function closeTimerScreensaver() {
-      if (!timerScreensaverOpen) return;
-      timerScreensaverOpen = false;
-      const overlay = document.getElementById('timerScreensaver');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-      clearTimeout(ssControlsFadeTimeout);
-
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-
-    function revealTimerScreensaverControls() {
-      if (!timerScreensaverOpen) return;
-      const controls = document.getElementById('ssTimerControls');
-      controls.style.opacity = '1';
-      clearTimeout(ssControlsFadeTimeout);
-      ssControlsFadeTimeout = setTimeout(() => {
-        if (timerScreensaverOpen) {
-          controls.style.opacity = '0';
-        }
-      }, 2400);
-    }
-
-    /* =========================================================================
-       SCREENSAVER MODE B: OLED STANDBY-STYLE STOPWATCH
-       ========================================================================= */
-    function openStopwatchScreensaver() {
-      if (timerScreensaverOpen) closeTimerScreensaver();
-      if (standbyScreensaverOpen) closeStandbyScreensaver();
-      stopwatchScreensaverOpen = true;
-      const overlay = document.getElementById('stopwatchScreensaver');
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-
-      if (overlay.requestFullscreen && !document.fullscreenElement) {
-        overlay.requestFullscreen().catch(() => {});
-      }
-
-      updateStopwatchButtons();
-      renderStopwatchDisplay();
-      revealStopwatchScreensaverControls();
-    }
-
-    function closeStopwatchScreensaver() {
-      if (!stopwatchScreensaverOpen) return;
-      stopwatchScreensaverOpen = false;
-      const overlay = document.getElementById('stopwatchScreensaver');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-      clearTimeout(ssSwControlsFadeTimeout);
-
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-
-    function revealStopwatchScreensaverControls() {
-      if (!stopwatchScreensaverOpen) return;
-      const controls = document.getElementById('ssSwControls');
-      controls.style.opacity = '1';
-      clearTimeout(ssSwControlsFadeTimeout);
-      ssSwControlsFadeTimeout = setTimeout(() => {
-        if (stopwatchScreensaverOpen) {
-          controls.style.opacity = '0';
-        }
-      }, 2400);
-    }
-
-    /* =========================================================================
-       SCREENSAVER MODE C: STANDBY LIVE CLOCK (INVISIBLE LEFT-CLICK BACK)
+       SIMPLE SCREEN SAVER LOGIC
        ========================================================================= */
     function openStandbyScreensaver() {
-      if (timerScreensaverOpen) closeTimerScreensaver();
-      if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
+      if (focusSaver) closeFocusSaver();
+      applyIosTheme();
       standbyScreensaverOpen = true;
       const overlay = document.getElementById('standbyScreensaver');
       overlay.classList.remove('hidden');
@@ -1685,32 +1904,556 @@
       }
     }
 
+    function revealStandbyControls() {
+      if (!standbyScreensaverOpen) return;
+      // Clock-only screen saver: no controls to reveal.
+    }
+
+    /* =========================================================================
+       TIMER & STOPWATCH SCREEN SAVERS
+       ========================================================================= */
+    let focusSaver = null; // null | 'timer' | 'stopwatch' | 'pomodoro'
+    let focusControlsTimeout = null;
+
+    const DEFAULT_PM_BREAKS = [
+      { id: 'b-5', label: '5m Break', minutes: 5 },
+      { id: 'b-10', label: '10m Break', minutes: 10 }
+    ];
+
+    let pmFocusMinutes = 25; // 25 or 50
+    let pmBreaks = loadPmBreaks();
+    let pmSelectedBreakId = pmBreaks[0] ? pmBreaks[0].id : 'b-5';
+    let pmAutoChain = true;
+    let pmHistory = [];
+
+    let pmPhase = 'focus'; // 'focus' | 'break'
+    let pmCycle = 1;
+    let pmTotalMs = pmFocusMinutes * 60 * 1000;
+    let pmRemainingMs = pmFocusMinutes * 60 * 1000;
+    let pmRunning = false;
+    let pmLastTick = 0;
+
+    function loadPmBreaks() {
+      try {
+        const raw = localStorage.getItem('chronolab_pm_breaks_v1');
+        if (!raw) return [...DEFAULT_PM_BREAKS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_PM_BREAKS];
+      } catch (_) {
+        return [...DEFAULT_PM_BREAKS];
+      }
+    }
+
+    function persistPmBreaks() {
+      try {
+        localStorage.setItem('chronolab_pm_breaks_v1', JSON.stringify(pmBreaks));
+      } catch (_) {}
+    }
+
+    function getSelectedBreak() {
+      return pmBreaks.find((b) => b.id === pmSelectedBreakId) || pmBreaks[0] || { id: 'b-5', label: '5m Break', minutes: 5 };
+    }
+
+    function selectPomodoroFocusPreset(mins) {
+      pmFocusMinutes = mins === 50 ? 50 : 25;
+      const pairedBreakId = pmFocusMinutes === 50 ? 'b-10' : 'b-5';
+      if (pmBreaks.some((b) => b.id === pairedBreakId)) {
+        pmSelectedBreakId = pairedBreakId;
+      }
+      const btn25 = document.getElementById('pmMode25Btn');
+      const btn50 = document.getElementById('pmMode50Btn');
+      if (btn25 && btn50) {
+        if (pmFocusMinutes === 25) {
+          btn25.className = 'btn-press px-3.5 py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/50 text-xs font-extrabold text-sky-200';
+          btn50.className = 'btn-press px-3.5 py-1.5 rounded-xl bg-[#07090e] hover:bg-[#121826] border border-white/[0.12] text-xs font-extrabold text-slate-300';
+        } else {
+          btn50.className = 'btn-press px-3.5 py-1.5 rounded-xl bg-sky-500/25 border border-sky-400/50 text-xs font-extrabold text-sky-200';
+          btn25.className = 'btn-press px-3.5 py-1.5 rounded-xl bg-[#07090e] hover:bg-[#121826] border border-white/[0.12] text-xs font-extrabold text-slate-300';
+        }
+      }
+      pmRunning = false;
+      if (pmPhase === 'focus') {
+        pmTotalMs = pmFocusMinutes * 60 * 1000;
+      } else {
+        pmTotalMs = getSelectedBreak().minutes * 60 * 1000;
+      }
+      pmRemainingMs = pmTotalMs;
+      syncPmLoopButton();
+      renderPmBreaksGrid();
+      renderPomodoroSection();
+      updateFocusSaverView();
+    }
+
+    function selectBreakPreset(breakId) {
+      pmSelectedBreakId = breakId;
+      const brk = getSelectedBreak();
+      if (pmPhase === 'break') {
+        pmRunning = false;
+        pmTotalMs = brk.minutes * 60 * 1000;
+        pmRemainingMs = pmTotalMs;
+      }
+      renderPmBreaksGrid();
+      renderPomodoroSection();
+      updateFocusSaverView();
+    }
+
+    function addCustomBreak() {
+      const lblEl = document.getElementById('newBreakLabel');
+      const minEl = document.getElementById('newBreakMins');
+      const mins = parseInt(minEl.value, 10);
+      if (!mins || mins < 1 || mins > 120) {
+        showStatusBanner('Enter a break duration between 1 and 120 minutes.');
+        return;
+      }
+      hideStatusBanner();
+      const label = (lblEl.value || '').trim() || `${mins}m Break`;
+      const newItem = { id: `brk-${Date.now()}`, label, minutes: mins };
+      pmBreaks.push(newItem);
+      pmSelectedBreakId = newItem.id;
+      persistPmBreaks();
+      renderPmBreaksGrid();
+      renderPomodoroSection();
+      lblEl.value = '';
+      minEl.value = '';
+    }
+
+    function deleteCustomBreak(e, id) {
+      if (e) e.stopPropagation();
+      if (pmBreaks.length <= 1) {
+        showStatusBanner('Keep at least one break option.');
+        return;
+      }
+      pmBreaks = pmBreaks.filter((b) => b.id !== id);
+      if (pmSelectedBreakId === id) {
+        pmSelectedBreakId = pmBreaks[0].id;
+      }
+      persistPmBreaks();
+      renderPmBreaksGrid();
+      renderPomodoroSection();
+    }
+
+    function renderPmBreaksGrid() {
+      const grid = document.getElementById('pmBreaksGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      pmBreaks.forEach((brk) => {
+        const isSelected = brk.id === pmSelectedBreakId;
+        const card = document.createElement('div');
+        card.className = 'win-subcard rounded-xl p-2.5 flex items-center justify-between gap-1.5 relative '
+          + (isSelected ? 'border-emerald-400/50 bg-emerald-500/10' : '');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-left flex-1 min-w-0 focus:outline-none';
+        btn.onclick = () => selectBreakPreset(brk.id);
+        btn.innerHTML = `
+          <div class="tabular-nums-mono text-xs font-extrabold ${isSelected ? 'text-emerald-300' : 'text-sky-300'}">${brk.minutes}m</div>
+          <div class="text-[11px] font-semibold text-slate-200 truncate">${escapeHtml(brk.label)}</div>
+        `;
+        card.appendChild(btn);
+
+        if (brk.id !== 'b-5' && brk.id !== 'b-10') {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.title = 'Remove break';
+          del.className = 'text-[11px] font-bold text-slate-400 hover:text-rose-400 px-1';
+          del.textContent = '✕';
+          del.onclick = (e) => deleteCustomBreak(e, brk.id);
+          card.appendChild(del);
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function syncPmLoopButton() {
+      const btn = document.getElementById('pmLoopToggleBtn');
+      if (!btn) return;
+      if (pmAutoChain) {
+        btn.textContent = 'Auto-Repeat: On';
+        btn.className = 'btn-press px-3 py-1.5 rounded-md bg-amber-400 hover:bg-amber-300 border-b-4 border-amber-600 text-[11px] font-black uppercase tracking-wider text-slate-950 shadow-sm';
+      } else {
+        btn.textContent = 'Auto-Repeat: Off';
+        btn.className = 'btn-press px-3 py-1.5 rounded-md bg-[#181d29] hover:bg-[#22293a] border-b-4 border-slate-700 text-[11px] font-black uppercase tracking-wider text-slate-300';
+      }
+    }
+
+    function togglePmContinuousLoop() {
+      pmAutoChain = !pmAutoChain;
+      syncPmLoopButton();
+    }
+
+    function formatMMSS(totalSeconds) {
+      const safe = Math.max(0, Math.floor(totalSeconds));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function switchPomodoroPhase(phase) {
+      pmRunning = false;
+      if (phase === 'focus') {
+        pmPhase = 'focus';
+        pmTotalMs = pmFocusMinutes * 60 * 1000;
+      } else {
+        pmPhase = 'break';
+        pmTotalMs = getSelectedBreak().minutes * 60 * 1000;
+      }
+      pmRemainingMs = pmTotalMs;
+      lastPmReadout = '';
+      lastPmLabel = '';
+      lastPmStatus = '';
+      lastPmToggle = '';
+      lastPmScale = '';
+      renderPomodoroSection();
+      updateFocusSaverView();
+    }
+
+    function skipPomodoroPhase() {
+      handlePomodoroCompleted(true);
+    }
+
+    function resetPomodoro() {
+      pmRunning = false;
+      pmTotalMs = (pmPhase === 'focus' ? pmFocusMinutes : getSelectedBreak().minutes) * 60 * 1000;
+      pmRemainingMs = pmTotalMs;
+      lastPmReadout = '';
+      lastPmStatus = '';
+      lastPmToggle = '';
+      lastPmScale = '';
+      renderPomodoroSection();
+      updateFocusSaverView();
+    }
+
+    function togglePomodoro() {
+      if (pmRunning) {
+        pmRunning = false;
+      } else {
+        if (pmRemainingMs <= 0) pmRemainingMs = pmTotalMs;
+        pmRunning = true;
+        pmLastTick = performance.now();
+        ensureRafLoop();
+      }
+      renderPomodoroSection();
+      updateFocusSaverView();
+    }
+
+    function recordPomodoroHistory(phase, mins) {
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      pmHistory.unshift({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label: phase === 'focus' ? `${mins}m Focus (Cycle #${pmCycle})` : `${mins}m Break`,
+        minutes: mins,
+        time: nowStr,
+        isFocus: phase === 'focus'
+      });
+      if (pmHistory.length > 30) pmHistory.length = 30;
+      renderPomodoroHistory();
+    }
+
+    function renderPomodoroHistory() {
+      const list = document.getElementById('pmHistoryList');
+      if (!list) return;
+      if (pmHistory.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">Completed Pomodoro blocks will appear here.</div>`;
+        return;
+      }
+      list.innerHTML = pmHistory.map((item) => `
+        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#07090e] border border-white/[0.08]">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-bold text-slate-200 truncate">${escapeHtml(item.label)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(item.time)}</div>
+          </div>
+          <span class="tabular-nums-mono text-xs font-extrabold px-2.5 py-1 rounded-lg ${item.isFocus ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30' : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'} shrink-0">
+            ${item.minutes}m
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function clearPomodoroLog() {
+      pmHistory = [];
+      renderPomodoroHistory();
+    }
+
+    function handlePomodoroCompleted(skipped = false) {
+      const wasRunning = pmRunning;
+      pmRunning = false;
+      pmRemainingMs = 0;
+      if (!skipped) {
+        playCompletionChime();
+        const completedMins = Math.max(1, Math.round(pmTotalMs / 60000));
+        recordPomodoroHistory(pmPhase, completedMins);
+      }
+
+      const brk = getSelectedBreak();
+      if (pmPhase === 'focus') {
+        pmPhase = 'break';
+        pmTotalMs = brk.minutes * 60 * 1000;
+        pmRemainingMs = pmTotalMs;
+      } else {
+        pmCycle += 1;
+        pmPhase = 'focus';
+        pmTotalMs = pmFocusMinutes * 60 * 1000;
+        pmRemainingMs = pmTotalMs;
+      }
+
+      if (pmAutoChain && wasRunning) {
+        pmRunning = true;
+        pmLastTick = performance.now();
+        ensureRafLoop();
+      }
+
+      lastPmReadout = '';
+      lastPmLabel = '';
+      lastPmStatus = '';
+      lastPmToggle = '';
+      lastPmScale = '';
+      renderPomodoroSection();
+      updateFocusSaverView();
+    }
+
+    function renderPomodoroSection() {
+      const disp = document.getElementById('pmSectionDisplay');
+      if (!disp) return;
+      const brk = getSelectedBreak();
+      const secCeil = Math.ceil(pmRemainingMs / 1000);
+      disp.textContent = formatMMSS(secCeil);
+
+      document.getElementById('pmCyclePill').textContent = `Cycle #${pmCycle}`;
+      const badge = document.getElementById('pmSectionPhaseBadge');
+      if (pmPhase === 'focus') {
+        badge.textContent = `${pmFocusMinutes}m Focus Block`;
+        badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-emerald-400 mb-1.5';
+      } else {
+        badge.textContent = `${brk.minutes}m Break`;
+        badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-sky-400 mb-1.5';
+      }
+
+      document.getElementById('pmSectionCaption').textContent = pmPhase === 'focus'
+        ? `${pmFocusMinutes}m Focus · Next: ${brk.label}`
+        : `${brk.label} · Next: ${pmFocusMinutes}m Focus`;
+
+      const ratio = pmTotalMs > 0 ? Math.max(0, Math.min(1, pmRemainingMs / pmTotalMs)) : 0;
+      const ring = document.getElementById('pmRingCircle');
+      if (ring) {
+        ring.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - ratio)).toFixed(2);
+        ring.setAttribute('stroke', pmPhase === 'focus' ? '#10b981' : '#38bdf8');
+      }
+      const bar = document.getElementById('pmSectionLinearBar');
+      if (bar) {
+        bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+
+      const startBtn = document.getElementById('pmSectionStartBtn');
+      if (startBtn) {
+        startBtn.textContent = pmRunning ? 'Pause' : 'Start';
+      }
+    }
+
+    function focusSaverEl(kind) {
+      if (kind === 'timer') return document.getElementById('timerSaver');
+      if (kind === 'pomodoro') return document.getElementById('pomodoroSaver');
+      return document.getElementById('stopwatchSaver');
+    }
+    function focusDockEl(kind) {
+      if (kind === 'timer') return document.getElementById('timerSaverDock');
+      if (kind === 'pomodoro') return document.getElementById('pomodoroSaverDock');
+      return document.getElementById('stopwatchSaverDock');
+    }
+
+    function openFocusSaver(kind) {
+      if (standbyScreensaverOpen) closeStandbyScreensaver();
+      if (focusSaver) closeFocusSaver();
+      applyIosTheme();
+      focusSaver = kind;
+      const overlay = focusSaverEl(kind);
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (overlay.requestFullscreen && !document.fullscreenElement) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+      lastTsReadout = '';
+      lastTsLabel = '';
+      lastTsStatus = '';
+      lastTsToggle = '';
+      lastTsDash = '';
+      lastSwsHms = '';
+      lastSwsMs = '';
+      lastSwsStatus = '';
+      lastSwsToggle = '';
+      lastSwsLap = '';
+      lastPmReadout = '';
+      lastPmLabel = '';
+      lastPmStatus = '';
+      lastPmToggle = '';
+      lastPmScale = '';
+      updateFocusSaverView();
+      revealFocusControls();
+      ensureRafLoop();
+    }
+
+    function closeFocusSaver() {
+      if (!focusSaver) return;
+      const overlay = focusSaverEl(focusSaver);
+      focusSaver = null;
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      clearTimeout(focusControlsTimeout);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function revealFocusControls() {
+      if (!focusSaver) return;
+      const dock = focusDockEl(focusSaver);
+      dock.style.opacity = '1';
+      clearTimeout(focusControlsTimeout);
+      focusControlsTimeout = setTimeout(() => {
+        if (focusSaver) dock.style.opacity = '0';
+      }, 2600);
+    }
+
+    let lastTsReadout = '';
+    let lastTsLabel = '';
+    let lastTsStatus = '';
+    let lastTsToggle = '';
+    let lastTsDash = '';
+
+    let lastSwsHms = '';
+    let lastSwsMs = '';
+    let lastSwsStatus = '';
+    let lastSwsToggle = '';
+    let lastSwsLap = '';
+
+    let lastPmReadout = '';
+    let lastPmLabel = '';
+    let lastPmStatus = '';
+    let lastPmToggle = '';
+    let lastPmScale = '';
+
+    function updateFocusSaverView() {
+      if (focusSaver === 'timer') {
+        const secCeil = Math.ceil(timerRemainingMs / 1000);
+        const hmsText = formatHMS(secCeil);
+        const ratio = timerTotalMs > 0 ? Math.max(0, Math.min(1, timerRemainingMs / timerTotalMs)) : 0;
+        const barScale = ratio.toFixed(4);
+        const labelText = document.getElementById('timerLabelInput').value.trim() || 'Focused Study Block';
+
+        let status = 'Ready';
+        if (timerRunning) status = 'Running';
+        else if (timerRemainingMs === 0 && timerTotalMs > 0) status = 'Time is up';
+        else if (timerRemainingMs < timerTotalMs) status = 'Paused';
+        const toggleText = timerRunning ? 'Pause' : 'Start';
+
+        if (hmsText !== lastTsReadout) {
+          document.getElementById('tsReadout').textContent = hmsText;
+          lastTsReadout = hmsText;
+        }
+        if (labelText !== lastTsLabel) {
+          document.getElementById('tsLabel').textContent = labelText;
+          lastTsLabel = labelText;
+        }
+        if (barScale !== lastTsDash) {
+          const barEl = document.getElementById('tsProgressBar');
+          barEl.style.transform = `scaleX(${barScale})`;
+          barEl.style.backgroundColor = (ratio <= 0.15 && timerTotalMs > 0) ? '#f59e0b' : 'var(--ios-secondary)';
+          lastTsDash = barScale;
+        }
+        if (status !== lastTsStatus) {
+          document.getElementById('tsStatus').textContent = status;
+          lastTsStatus = status;
+        }
+        if (toggleText !== lastTsToggle) {
+          document.getElementById('tsToggleText').textContent = toggleText;
+          lastTsToggle = toggleText;
+        }
+      } else if (focusSaver === 'stopwatch') {
+        const parts = formatStopwatchParts(swElapsedMs);
+        const statusText = swRunning ? 'Stopwatch · Running' : (swElapsedMs > 0 ? 'Stopwatch · Paused' : 'Stopwatch');
+        const toggleText = swRunning ? 'Pause' : 'Start';
+        const lapText = swLaps.length
+          ? `Lap ${swLaps[0].index} · ${formatStopwatchParts(swLaps[0].splitMs).full}`
+          : 'No laps yet';
+
+        if (parts.hms !== lastSwsHms) {
+          document.getElementById('swsReadout').textContent = parts.hms;
+          lastSwsHms = parts.hms;
+        }
+        if (parts.ms !== lastSwsMs) {
+          document.getElementById('swsMs').textContent = parts.ms;
+          lastSwsMs = parts.ms;
+        }
+        if (statusText !== lastSwsStatus) {
+          document.getElementById('swsStatus').textContent = statusText;
+          lastSwsStatus = statusText;
+        }
+        if (toggleText !== lastSwsToggle) {
+          document.getElementById('swsToggleText').textContent = toggleText;
+          lastSwsToggle = toggleText;
+        }
+        if (lapText !== lastSwsLap) {
+          document.getElementById('swsLap').textContent = lapText;
+          lastSwsLap = lapText;
+        }
+      } else if (focusSaver === 'pomodoro') {
+        const brk = getSelectedBreak();
+        const secCeil = Math.ceil(pmRemainingMs / 1000);
+        const mmssText = formatMMSS(secCeil);
+        const ratio = pmTotalMs > 0 ? Math.max(0, Math.min(1, pmRemainingMs / pmTotalMs)) : 0;
+        const barScale = ratio.toFixed(4);
+        const phaseTitle = pmPhase === 'focus' ? `${pmFocusMinutes}m Focus` : brk.label;
+        const labelText = `Pomodoro · ${phaseTitle} · Cycle #${pmCycle}`;
+        const statusText = pmRunning ? `${phaseTitle} · Running` : (pmRemainingMs < pmTotalMs ? `${phaseTitle} · Paused` : `${phaseTitle} · Ready`);
+        const toggleText = pmRunning ? 'Pause' : 'Start';
+
+        if (mmssText !== lastPmReadout) {
+          document.getElementById('pmReadout').textContent = mmssText;
+          lastPmReadout = mmssText;
+        }
+        if (labelText !== lastPmLabel) {
+          document.getElementById('pmLabel').textContent = labelText;
+          lastPmLabel = labelText;
+        }
+        if (barScale !== lastPmScale) {
+          const barEl = document.getElementById('pmProgressBar');
+          barEl.style.transform = `scaleX(${barScale})`;
+          barEl.style.backgroundColor = (ratio <= 0.15 && pmTotalMs > 0) ? '#f59e0b' : 'var(--ios-secondary)';
+          lastPmScale = barScale;
+        }
+        if (statusText !== lastPmStatus) {
+          document.getElementById('pmStatus').textContent = statusText;
+          lastPmStatus = statusText;
+        }
+        if (toggleText !== lastPmToggle) {
+          document.getElementById('pmToggleText').textContent = toggleText;
+          lastPmToggle = toggleText;
+        }
+      }
+    }
+
     document.addEventListener('fullscreenchange', () => {
-      if (!document.fullscreenElement) {
-        if (timerScreensaverOpen) {
-          timerScreensaverOpen = false;
-          document.getElementById('timerScreensaver').classList.add('hidden');
-          document.getElementById('timerScreensaver').classList.remove('flex');
-        }
-        if (stopwatchScreensaverOpen) {
-          stopwatchScreensaverOpen = false;
-          document.getElementById('stopwatchScreensaver').classList.add('hidden');
-          document.getElementById('stopwatchScreensaver').classList.remove('flex');
-        }
-        if (standbyScreensaverOpen) {
-          standbyScreensaverOpen = false;
-          document.getElementById('standbyScreensaver').classList.add('hidden');
-          document.getElementById('standbyScreensaver').classList.remove('flex');
-        }
+      if (!document.fullscreenElement && focusSaver) {
+        const o = focusSaverEl(focusSaver);
+        focusSaver = null;
+        o.classList.add('hidden');
+        o.classList.remove('flex');
+      }
+      if (!document.fullscreenElement && standbyScreensaverOpen) {
+        standbyScreensaverOpen = false;
+        document.getElementById('standbyScreensaver').classList.add('hidden');
+        document.getElementById('standbyScreensaver').classList.remove('flex');
       }
     });
 
     /* =========================================================================
-       NAVIGATION
+       NAVIGATION & FORMATTING
        ========================================================================= */
     function switchSection(sectionName) {
       activeSection = sectionName;
-      const sections = ['timer', 'stopwatch', 'calculator'];
+      const sections = ['timer', 'stopwatch', 'pomodoro', 'calculator'];
       sections.forEach((sec) => {
         document.getElementById(`section-${sec}`).classList.toggle('hidden', sec !== sectionName);
         const tab = document.getElementById(`nav-${sec}`);
@@ -1724,9 +2467,6 @@
       });
     }
 
-    /* =========================================================================
-       TIME FORMATTING HELPERS
-       ========================================================================= */
     function formatHMS(totalSeconds) {
       const safe = Math.max(0, Math.floor(totalSeconds));
       const h = Math.floor(safe / 3600);
@@ -1758,14 +2498,42 @@
     /* =========================================================================
        COUNTDOWN TIMER LOGIC
        ========================================================================= */
+    let timerBaseMs = 50 * 60 * 1000;
+
+    function sanitizeTwoDigitInput(el, maxVal) {
+      let digits = String(el.value || '').replace(/\D/g, '').slice(0, 2);
+      if (digits !== '') {
+        const num = parseInt(digits, 10);
+        if (num > maxVal) digits = String(maxVal);
+      }
+      el.value = digits;
+    }
+
+    function syncCustomInputsFromSeconds(totalSec) {
+      const safe = Math.max(0, Math.min(86399, Math.round(totalSec)));
+      const h = Math.floor(safe / 3600);
+      const m = Math.floor((safe % 3600) / 60);
+      const s = safe % 60;
+      const hEl = document.getElementById('customHours');
+      const mEl = document.getElementById('customMinutes');
+      const sEl = document.getElementById('customSeconds');
+      if (hEl) hEl.value = String(h).padStart(2, '0');
+      if (mEl) mEl.value = String(m).padStart(2, '0');
+      if (sEl) sEl.value = String(s).padStart(2, '0');
+    }
+
     function setTimerDurationSeconds(seconds, autoStart = false) {
       const cleanSec = Math.max(1, Math.min(86399, Math.round(seconds)));
       timerRunning = false;
+      timerBaseMs = cleanSec * 1000;
       timerTotalMs = cleanSec * 1000;
       timerRemainingMs = cleanSec * 1000;
       pacingAccumulatorMs = 0;
+      syncCustomInputsFromSeconds(cleanSec);
       updateTimerTransportUI();
       renderTimerVisuals();
+      if (focusSaver === 'timer') updateFocusSaverView();
+      if (standbyScreensaverOpen) updateStandbyClock();
       if (autoStart) {
         startTimer();
       }
@@ -1773,20 +2541,18 @@
 
     function startTimer() {
       if (timerRemainingMs <= 0) {
-        timerRemainingMs = timerTotalMs > 0 ? timerTotalMs : 60 * 1000;
+        timerRemainingMs = timerTotalMs > 0 ? timerTotalMs : (timerBaseMs > 0 ? timerBaseMs : 60 * 1000);
         if (timerTotalMs <= 0) timerTotalMs = timerRemainingMs;
       }
       timerRunning = true;
       timerLastTick = performance.now();
       updateTimerTransportUI();
       ensureRafLoop();
-      revealTimerScreensaverControls();
     }
 
     function pauseTimer() {
       timerRunning = false;
       updateTimerTransportUI();
-      revealTimerScreensaverControls();
     }
 
     function toggleTimer() {
@@ -1796,10 +2562,15 @@
 
     function resetTimer() {
       timerRunning = false;
+      if (timerBaseMs > 0) {
+        timerTotalMs = timerBaseMs;
+      }
       timerRemainingMs = timerTotalMs;
       pacingAccumulatorMs = 0;
       updateTimerTransportUI();
       renderTimerVisuals();
+      if (focusSaver === 'timer') updateFocusSaverView();
+      if (standbyScreensaverOpen) updateStandbyClock();
     }
 
     function adjustTimerSeconds(deltaSec) {
@@ -1809,12 +2580,21 @@
         timerTotalMs = timerRemainingMs;
       }
       renderTimerVisuals();
+      if (focusSaver === 'timer') updateFocusSaverView();
+      if (standbyScreensaverOpen) updateStandbyClock();
     }
 
     function applyCustomDuration() {
-      const h = Math.max(0, Math.min(23, parseInt(document.getElementById('customHours').value, 10) || 0));
-      const m = Math.max(0, Math.min(59, parseInt(document.getElementById('customMinutes').value, 10) || 0));
-      const s = Math.max(0, Math.min(59, parseInt(document.getElementById('customSeconds').value, 10) || 0));
+      const hEl = document.getElementById('customHours');
+      const mEl = document.getElementById('customMinutes');
+      const sEl = document.getElementById('customSeconds');
+      sanitizeTwoDigitInput(hEl, 23);
+      sanitizeTwoDigitInput(mEl, 59);
+      sanitizeTwoDigitInput(sEl, 59);
+
+      const h = Math.max(0, Math.min(23, parseInt(hEl.value, 10) || 0));
+      const m = Math.max(0, Math.min(59, parseInt(mEl.value, 10) || 0));
+      const s = Math.max(0, Math.min(59, parseInt(sEl.value, 10) || 0));
       const totalSec = h * 3600 + m * 60 + s;
       if (totalSec <= 0) {
         showStatusBanner('Enter a duration greater than 0 seconds.');
@@ -1829,69 +2609,37 @@
       const pauseIcon = document.getElementById('timerPauseIcon');
       const label = document.getElementById('timerStartPauseLabel');
       const badge = document.getElementById('timerStateBadge');
-      const ssBtn = document.getElementById('ssTimerStartPauseBtn');
-      const ssTag = document.getElementById('ssTimerStatusTag');
-      const ssDot = document.getElementById('ssTimerStatusDot');
 
       playIcon.classList.toggle('hidden', timerRunning);
       pauseIcon.classList.toggle('hidden', !timerRunning);
       label.textContent = timerRunning ? 'Pause' : 'Start';
-      if (ssBtn) ssBtn.textContent = timerRunning ? 'Pause' : 'Resume';
 
       if (timerRunning) {
         badge.textContent = 'Running';
         badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-emerald-400 mb-1.5';
-        if (ssTag) {
-          ssTag.textContent = 'Focus';
-          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-sky-400';
-        }
-        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
       } else if (timerRemainingMs === 0 && timerTotalMs > 0) {
         badge.textContent = 'Completed';
         badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-amber-400 mb-1.5';
-        if (ssTag) {
-          ssTag.textContent = 'Complete';
-          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-amber-400';
-        }
-        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-amber-400';
       } else if (timerRemainingMs < timerTotalMs) {
         badge.textContent = 'Paused';
         badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-sky-400 mb-1.5';
-        if (ssTag) {
-          ssTag.textContent = 'Paused';
-          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-amber-300';
-        }
-        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-amber-300';
       } else {
         badge.textContent = 'Ready';
         badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5';
-        if (ssTag) {
-          ssTag.textContent = 'Ready';
-          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-slate-400';
-        }
-        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-sky-400';
       }
     }
 
     function renderTimerVisuals() {
       const secCeil = Math.ceil(timerRemainingMs / 1000);
       const formatted = formatHMS(secCeil);
-      const sessionTitle = document.getElementById('timerLabelInput').value.trim() || 'Focused Study Block';
 
       document.getElementById('timerDisplay').textContent = formatted;
       document.getElementById('timerTargetCaption').textContent = `Target: ${formatMinutesSeconds(Math.round(timerTotalMs / 1000))}`;
-
-      document.getElementById('ssTimerBigClock').textContent = formatted;
-      document.getElementById('ssTimerSessionLabel').textContent = sessionTitle;
 
       const ratio = timerTotalMs > 0 ? Math.max(0, Math.min(1, timerRemainingMs / timerTotalMs)) : 0;
       const circle = document.getElementById('timerRingCircle');
       const offset = RING_CIRCUMFERENCE * (1 - ratio);
       circle.style.strokeDashoffset = offset.toFixed(2);
-
-      const isFinalStretch = timerRemainingMs > 0 && timerRemainingMs <= 60000;
-      const ssAurora = document.getElementById('ssTimerAurora');
-      const ssBar = document.getElementById('ssTimerProgressBar');
 
       if (ratio <= 0.15 && timerTotalMs > 0) {
         circle.setAttribute('stroke', '#f59e0b');
@@ -1899,23 +2647,7 @@
         circle.setAttribute('stroke', '#0ea5e9');
       }
 
-      if (isFinalStretch) {
-        ssAurora.classList.add('urgent-amber');
-        ssBar.className = 'h-full w-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400';
-      } else {
-        ssAurora.classList.remove('urgent-amber');
-        ssBar.className = 'h-full w-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400';
-      }
-
-      const scaleStr = `scaleX(${ratio.toFixed(4)})`;
-      document.getElementById('timerLinearBar').style.transform = scaleStr;
-      ssBar.style.transform = scaleStr;
-
-      const endDate = new Date(Date.now() + Math.max(0, timerRemainingMs));
-      const endTimeStr = endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const pctLeft = Math.round(ratio * 100);
-      document.getElementById('ssTimerEndsAt').textContent = timerRemainingMs > 0 ? `Ends at ${endTimeStr}` : 'Session Finished';
-      document.getElementById('ssTimerPercentLeft').textContent = `${pctLeft}% remaining`;
+      document.getElementById('timerLinearBar').style.transform = `scaleX(${ratio.toFixed(4)})`;
 
       if (activeSection === 'timer') {
         document.title = timerRunning
@@ -1931,10 +2663,6 @@
       updateTimerTransportUI();
       renderTimerVisuals();
       playCompletionChime();
-
-      if (timerScreensaverOpen) {
-        document.getElementById('ssTimerControls').style.opacity = '1';
-      }
 
       const labelInput = document.getElementById('timerLabelInput').value.trim() || 'Focus Session';
       const completedMinutes = Math.max(1, Math.round(timerTotalMs / 60000));
@@ -1956,23 +2684,101 @@
     }
 
     /* =========================================================================
-       SAVED PRESETS & SESSION LOG RENDERING
+       SAVED PRESETS & SESSION LOG
        ========================================================================= */
+    let managePresetsMode = false;
+    let editingPresetId = null;
+
+    function toggleManagePresets() {
+      managePresetsMode = !managePresetsMode;
+      editingPresetId = null;
+      const btn = document.getElementById('toggleManagePresetsBtn');
+      const sub = document.getElementById('savedTimersSubtitle');
+      if (btn) {
+        if (managePresetsMode) {
+          btn.className = 'btn-press w-7 h-7 rounded-lg bg-sky-500/25 border border-sky-400/60 text-sky-200 flex items-center justify-center transition-colors';
+        } else {
+          btn.className = 'btn-press w-7 h-7 rounded-lg bg-[#07090e] hover:bg-sky-500/20 border border-white/[0.12] hover:border-sky-400/50 text-slate-300 hover:text-sky-300 flex items-center justify-center transition-colors';
+        }
+      }
+      if (sub) {
+        sub.textContent = managePresetsMode
+          ? 'Click ✕ to delete or click a card to edit'
+          : 'Click a preset to load it into the timer';
+      }
+      renderPresets();
+    }
+
     function renderPresets() {
       const grid = document.getElementById('presetsGrid');
       document.getElementById('presetCountBadge').textContent = String(presets.length);
       grid.innerHTML = '';
 
+      if (presets.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-500">No saved timers. Add one below.</div>`;
+        return;
+      }
+
       presets.forEach((preset) => {
         const card = document.createElement('div');
-        card.className = 'win-subcard rounded-xl p-3 flex flex-col justify-between gap-2 group relative';
+        card.className = 'win-subcard rounded-xl p-3 flex flex-col justify-between gap-1.5 relative'
+          + (managePresetsMode ? ' border-sky-400/30' : '');
+
+        if (managePresetsMode && editingPresetId === preset.id) {
+          const minsVal = Math.max(1, Math.round(preset.seconds / 60));
+          card.innerHTML = `
+            <div class="space-y-1.5" onclick="event.stopPropagation()">
+              <input
+                id="editPresetName-${escapeHtml(preset.id)}"
+                type="text"
+                value="${escapeHtml(preset.label)}"
+                placeholder="Label"
+                class="w-full bg-[#07090e] border border-sky-400/60 rounded-lg px-2 py-1 text-xs font-semibold text-white outline-none"
+              />
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="editPresetMins-${escapeHtml(preset.id)}"
+                  type="number"
+                  min="1"
+                  max="720"
+                  value="${minsVal}"
+                  class="w-full tabular-nums-mono bg-[#07090e] border border-sky-400/60 rounded-lg px-2 py-1 text-xs font-bold text-sky-300 outline-none text-center"
+                />
+                <span class="text-[10px] font-bold text-slate-400">min</span>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                <button
+                  type="button"
+                  onclick="cancelEditPreset(event)"
+                  class="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[10px] font-bold text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onclick="saveEditedPreset(event, '${escapeHtml(preset.id)}')"
+                  class="px-2 py-0.5 rounded bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/40 text-[10px] font-extrabold text-sky-200"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
+          return;
+        }
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'text-left w-full focus:outline-none';
+        btn.className = 'text-left w-full focus:outline-none' + (managePresetsMode ? ' pr-6' : '');
         btn.onclick = () => {
+          if (managePresetsMode) {
+            editingPresetId = preset.id;
+            renderPresets();
+            return;
+          }
           document.getElementById('timerLabelInput').value = preset.label;
-          setTimerDurationSeconds(preset.seconds, true);
+          setTimerDurationSeconds(preset.seconds, false);
         };
 
         const mins = Math.round(preset.seconds / 60);
@@ -1981,22 +2787,52 @@
           <div class="text-xs font-semibold text-slate-200 truncate mt-0.5">${escapeHtml(preset.label)}</div>
         `;
 
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.title = 'Remove preset';
-        delBtn.className = 'self-end text-[11px] font-semibold text-slate-500 hover:text-rose-400 transition-colors';
-        delBtn.textContent = 'Remove';
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          presets = presets.filter((p) => p.id !== preset.id);
-          persistPresets();
-          renderPresets();
-        };
-
         card.appendChild(btn);
-        card.appendChild(delBtn);
+
+        if (managePresetsMode) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Delete saved timer';
+          delBtn.setAttribute('aria-label', 'Delete saved timer');
+          delBtn.className = 'absolute top-2 right-2 w-6 h-6 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 flex items-center justify-center text-xs font-extrabold transition-colors';
+          delBtn.textContent = '✕';
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            presets = presets.filter((p) => p.id !== preset.id);
+            if (editingPresetId === preset.id) editingPresetId = null;
+            persistPresets();
+            renderPresets();
+          };
+          card.appendChild(delBtn);
+        }
+
         grid.appendChild(card);
       });
+    }
+
+    function cancelEditPreset(e) {
+      if (e) e.stopPropagation();
+      editingPresetId = null;
+      renderPresets();
+    }
+
+    function saveEditedPreset(e, id) {
+      if (e) e.stopPropagation();
+      const nameInput = document.getElementById(`editPresetName-${id}`);
+      const minsInput = document.getElementById(`editPresetMins-${id}`);
+      if (!nameInput || !minsInput) return;
+
+      const mins = parseInt(minsInput.value, 10);
+      if (!mins || mins < 1 || mins > 720) {
+        showStatusBanner('Enter valid minutes between 1 and 720.');
+        return;
+      }
+      hideStatusBanner();
+      const newLabel = nameInput.value.trim() || `${mins}m Session`;
+      presets = presets.map((p) => (p.id === id ? { ...p, label: newLabel, seconds: mins * 60 } : p));
+      editingPresetId = null;
+      persistPresets();
+      renderPresets();
     }
 
     function addCustomPreset() {
@@ -2056,7 +2892,7 @@
     }
 
     /* =========================================================================
-       STOPWATCH & LAPS LOGIC
+       PRECISION STOPWATCH LOGIC
        ========================================================================= */
     function toggleStopwatch() {
       if (swRunning) {
@@ -2104,7 +2940,7 @@
         .slice()
         .reverse()
         .map((lap) => `Lap #${String(lap.index).padStart(2, '0')} | Split: ${formatStopwatchParts(lap.splitMs).full} | Total: ${formatStopwatchParts(lap.totalMs).full}`);
-      const text = lines.join('\n');
+      const text = lines.join('\\n');
 
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -2124,43 +2960,16 @@
     function updateStopwatchButtons() {
       const btn = document.getElementById('swStartPauseBtn');
       const lapBtn = document.getElementById('swLapBtn');
-      const ssBtn = document.getElementById('ssSwStartPauseBtn');
-      const ssTag = document.getElementById('ssSwStatusTag');
-      const ssDot = document.getElementById('ssSwStatusDot');
 
       const labelText = swRunning ? 'Pause' : (swElapsedMs > 0 ? 'Resume' : 'Start');
       btn.textContent = labelText;
       lapBtn.disabled = !swRunning && swElapsedMs === 0;
-      if (ssBtn) ssBtn.textContent = labelText;
-
-      if (swRunning) {
-        if (ssTag) ssTag.textContent = 'Running';
-        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-      } else if (swElapsedMs > 0) {
-        if (ssTag) ssTag.textContent = 'Paused';
-        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-amber-300';
-      } else {
-        if (ssTag) ssTag.textContent = 'Stopwatch';
-        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-      }
     }
 
     function renderStopwatchDisplay() {
       const parts = formatStopwatchParts(swElapsedMs);
       document.getElementById('swMainDisplay').textContent = parts.hms;
       document.getElementById('swMsDisplay').textContent = parts.ms;
-
-      const centis = String(Math.floor((Math.max(0, Math.floor(swElapsedMs)) % 1000) / 10)).padStart(2, '0');
-      document.getElementById('ssSwBigClock').textContent = parts.hms;
-      document.getElementById('ssSwCentis').textContent = `.${centis}`;
-
-      const prevTotal = swLaps.length > 0 ? swLaps[0].totalMs : 0;
-      const currentSplitMs = Math.max(0, swElapsedMs - prevTotal);
-      const splitParts = formatStopwatchParts(currentSplitMs);
-      const splitCentis = String(Math.floor((Math.max(0, Math.floor(currentSplitMs)) % 1000) / 10)).padStart(2, '0');
-
-      document.getElementById('ssSwLapNumber').textContent = `Lap ${swLaps.length + 1}`;
-      document.getElementById('ssSwCurrentSplit').textContent = `Split ${splitParts.hms}.${splitCentis}`;
     }
 
     function renderLapsTable() {
@@ -2236,6 +3045,9 @@
       saveString(STORAGE_KEYS.EXAM_PROFILE, currentExamProfileKey);
       examSubjects = cloneProfileSubjects(currentExamProfileKey);
       persistExamSubjects();
+      renderPmBreaksGrid();
+      renderPomodoroSection();
+      renderPomodoroHistory();
       renderSubjectRows();
       recalculateSubjectTimes();
     }
@@ -2450,7 +3262,7 @@
     }
 
     /* =========================================================================
-       HIGH-REFRESH-RATE ANIMATION LOOP (requestAnimationFrame)
+       RAF ANIMATION LOOP & SHORTCUTS
        ========================================================================= */
     function tickFrame(now) {
       let needsMoreFrames = false;
@@ -2485,8 +3297,25 @@
         needsMoreFrames = true;
       }
 
+      if (pmRunning) {
+        const dt = Math.max(0, now - pmLastTick);
+        pmLastTick = now;
+        pmRemainingMs = Math.max(0, pmRemainingMs - dt);
+        renderPomodoroSection();
+        if (pmRemainingMs <= 0) {
+          handlePomodoroCompleted();
+        } else {
+          needsMoreFrames = true;
+        }
+      }
+
       if (standbyScreensaverOpen) {
         updateStandbyClock();
+        needsMoreFrames = true;
+      }
+
+      if (focusSaver) {
+        updateFocusSaverView();
         needsMoreFrames = true;
       }
 
@@ -2503,23 +3332,11 @@
       }
     }
 
-    /* =========================================================================
-       KEYBOARD SHORTCUTS
-       ========================================================================= */
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (timerScreensaverOpen) {
-          closeTimerScreensaver();
-          return;
-        }
-        if (stopwatchScreensaverOpen) {
-          closeStopwatchScreensaver();
-          return;
-        }
-        if (standbyScreensaverOpen) {
-          closeStandbyScreensaver();
-          return;
-        }
+      if (e.key === 'Escape' && (standbyScreensaverOpen || focusSaver)) {
+        if (focusSaver) closeFocusSaver();
+        else closeStandbyScreensaver();
+        return;
       }
 
       const tag = e.target && e.target.tagName;
@@ -2527,30 +3344,51 @@
 
       if (e.code === 'Space') {
         e.preventDefault();
-        if (stopwatchScreensaverOpen) {
-          if (swRunning) recordLap();
-          else toggleStopwatch();
-        } else if (activeSection === 'timer' || timerScreensaverOpen) {
+        if (focusSaver === 'timer') {
+          toggleTimer();
+        } else if (focusSaver === 'pomodoro') {
+          togglePomodoro();
+        } else if (focusSaver === 'stopwatch') {
+          toggleStopwatch();
+        } else if (standbyScreensaverOpen) {
+          // clock only: nothing to toggle
+        } else if (activeSection === 'timer') {
           toggleTimer();
         } else if (activeSection === 'stopwatch') {
           toggleStopwatch();
         }
       } else if (e.key === 'r' || e.key === 'R') {
-        if (activeSection === 'timer' && !timerScreensaverOpen) resetTimer();
-        else if (activeSection === 'stopwatch' && !stopwatchScreensaverOpen) resetStopwatch();
+        if (focusSaver === 'timer') resetTimer();
+        else if (focusSaver === 'pomodoro') resetPomodoro();
+        else if (focusSaver === 'stopwatch') resetStopwatch();
+        else if (!standbyScreensaverOpen) {
+          if (activeSection === 'timer') resetTimer();
+          else if (activeSection === 'stopwatch') resetStopwatch();
+        }
       } else if (e.key === 'f' || e.key === 'F') {
-        if (timerScreensaverOpen) closeTimerScreensaver();
-        else if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
-        else if (activeSection === 'stopwatch') openStopwatchScreensaver();
-        else openTimerScreensaver();
-      } else if (e.key === 's' || e.key === 'S') {
-        if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
-        else openStopwatchScreensaver();
-      } else if (e.key === '1' && !timerScreensaverOpen && !stopwatchScreensaverOpen && !standbyScreensaverOpen) {
+        if (focusSaver) closeFocusSaver();
+        else if (standbyScreensaverOpen) closeStandbyScreensaver();
+        else openStandbyScreensaver();
+      } else if (e.key === 'g' || e.key === 'G') {
+        if (focusSaver === 'timer') closeFocusSaver();
+        else openFocusSaver('timer');
+      } else if (e.key === 'h' || e.key === 'H') {
+        if (focusSaver === 'stopwatch') closeFocusSaver();
+        else openFocusSaver('stopwatch');
+      } else if (e.key === 'p' || e.key === 'P') {
+        if (focusSaver === 'pomodoro') closeFocusSaver();
+        else openFocusSaver('pomodoro');
+      } else if (e.key === 'l' || e.key === 'L') {
+        if (focusSaver === 'stopwatch') { recordLap(); updateFocusSaverView(); }
+      } else if (e.key === 't' || e.key === 'T') {
+        if (standbyScreensaverOpen || focusSaver) cycleIosTheme();
+      } else if (e.key === '1' && !standbyScreensaverOpen && !focusSaver) {
         switchSection('timer');
-      } else if (e.key === '2' && !timerScreensaverOpen && !stopwatchScreensaverOpen && !standbyScreensaverOpen) {
+      } else if (e.key === '2' && !standbyScreensaverOpen && !focusSaver) {
         switchSection('stopwatch');
-      } else if (e.key === '3' && !timerScreensaverOpen && !stopwatchScreensaverOpen && !standbyScreensaverOpen) {
+      } else if (e.key === '3' && !standbyScreensaverOpen && !focusSaver) {
+        switchSection('pomodoro');
+      } else if (e.key === '4' && !standbyScreensaverOpen && !focusSaver) {
         switchSection('calculator');
       }
     });
@@ -2563,9 +3401,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    /* =========================================================================
-       BOOT
-       ========================================================================= */
     window.addEventListener('DOMContentLoaded', () => {
       const ring = document.getElementById('timerRingCircle');
       ring.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
@@ -2576,6 +3411,7 @@
 
       document.getElementById('examProfileSelect').value = EXAM_PROFILES[currentExamProfileKey] ? currentExamProfileKey : 'universal';
 
+      applyIosTheme();
       updateWakeButtonUI();
       switchSection('timer');
       renderPresets();
