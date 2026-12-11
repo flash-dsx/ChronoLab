@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Electron Builder output & binaries (upload .exe to GitHub Releases instead)
+dist/
+build/
+out/
+*.exe
+*.blockmap
+*.yml
+
+# Logs & OS junk
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db

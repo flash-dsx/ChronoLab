@@ -1,0 +1,2591 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoLab — Universal Exam Timer, Stopwatch & Pace Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configure clean open-center tabular numerals without dotted-zero monospace glyphs
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Segoe UI Variable Display"', '"Segoe UI Variable"', '"Segoe UI"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"Segoe UI Variable Display"', '"Segoe UI"', 'Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #07090e;
+      color: #f8fafc;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 75% 45% at 12% -8%, rgba(14, 165, 233, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 90% 5%, rgba(245, 158, 11, 0.10), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 50% 108%, rgba(16, 185, 129, 0.08), transparent 60%);
+    }
+
+    /* Clean open-center tabular numerals — zero dots or slashes inside 0 */
+    .tabular-nums-mono {
+      font-family: "Segoe UI Variable Display", "Segoe UI", 'Inter', system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1, "zero" 0, "cv01" 0;
+    }
+
+    /* Bold high-contrast Windows 11 Obsidian Panel */
+    .win-panel {
+      background: linear-gradient(180deg, rgba(21, 27, 40, 0.94) 0%, rgba(14, 18, 27, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow:
+        0 24px 48px -20px rgba(0, 0, 0, 0.82),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+      transform: translateZ(0);
+    }
+
+    .win-subcard {
+      background: rgba(11, 15, 23, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                  border-color 140ms ease,
+                  background-color 140ms ease;
+      will-change: transform;
+    }
+
+    .win-subcard:hover {
+      border-color: rgba(56, 189, 248, 0.38);
+      background: rgba(21, 28, 42, 0.95);
+    }
+
+    .btn-press {
+      transition: transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1),
+                  background-color 140ms ease,
+                  border-color 140ms ease,
+                  opacity 140ms ease;
+      will-change: transform;
+    }
+
+    .btn-press:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(7, 9, 14, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.26);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.42);
+    }
+
+    .progress-ring-circle {
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      will-change: stroke-dashoffset;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Full-Screen Overlays */
+    .screensaver-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 100;
+      background-color: #000000;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    /* OLED StandBy-inspired Aurora Glow */
+    @keyframes auroraBreath {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.55; }
+      50% { transform: translate(-50%, -50%) scale(1.06); opacity: 0.85; }
+    }
+    .ss-aurora-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(86vw, 860px);
+      height: min(56vh, 520px);
+      border-radius: 9999px;
+      background: radial-gradient(ellipse at center, rgba(2, 132, 199, 0.24) 0%, rgba(56, 189, 248, 0.08) 42%, transparent 72%);
+      filter: blur(28px);
+      animation: auroraBreath 8s ease-in-out infinite;
+      pointer-events: none;
+      transition: background 900ms ease;
+    }
+    .ss-aurora-glow.urgent-amber {
+      background: radial-gradient(ellipse at center, rgba(245, 158, 11, 0.28) 0%, rgba(251, 191, 36, 0.09) 42%, transparent 72%);
+    }
+    .ss-aurora-glow.sw-emerald {
+      background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.22) 0%, rgba(56, 189, 248, 0.08) 44%, transparent 72%);
+    }
+
+    /* Anti-burn-in subtle pixel drift */
+    @keyframes standbyDrift {
+      0%, 100% { transform: translate3d(0px, 0px, 0); }
+      25% { transform: translate3d(6px, -4px, 0); }
+      50% { transform: translate3d(-5px, 5px, 0); }
+      75% { transform: translate3d(-6px, -3px, 0); }
+    }
+    .standby-drift-container {
+      animation: standbyDrift 90s ease-in-out infinite;
+      will-change: transform;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-100">
+
+  <!-- Non-Sticky Compact Windows 11 Title & Navigation Bar -->
+  <header id="appHeader" class="border-b border-white/[0.10] bg-[#0a0d14]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500/25 to-emerald-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 2.5" />
+            <path d="M9.5 2h5" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">ChronoLab</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/30">
+              Universal Exam Suite
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Section Switcher -->
+      <nav aria-label="Primary Sections" class="flex items-center p-1 rounded-xl bg-[#07090e] border border-white/[0.11]">
+        <button
+          id="nav-timer"
+          type="button"
+          onclick="switchSection('timer')"
+          class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+        >
+          <span>Timer</span>
+          <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">1</kbd>
+        </button>
+        <button
+          id="nav-stopwatch"
+          type="button"
+          onclick="switchSection('stopwatch')"
+          class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+        >
+          <span>Stopwatch</span>
+          <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">2</kbd>
+        </button>
+        <button
+          id="nav-calculator"
+          type="button"
+          onclick="switchSection('calculator')"
+          class="nav-tab btn-press px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors"
+        >
+          <span>Exam Pace</span>
+          <kbd class="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/[0.08] text-slate-300 font-mono">3</kbd>
+        </button>
+      </nav>
+
+      <!-- Dual Screensaver Triggers -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="openTimerScreensaver()"
+          title="Launch Full-Screen Timer Screensaver (Shortcut: F)"
+          class="btn-press px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-bold text-sky-300 flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+          </svg>
+          <span>Timer Screensaver</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openStandbyScreensaver()"
+          title="Launch iOS StandBy-Style Live Clock Screensaver"
+          class="btn-press px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-300 flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 15" />
+          </svg>
+          <span>StandBy Clock</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Status / Notification Banner -->
+  <div id="statusBanner" class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3 hidden">
+    <div class="rounded-xl px-4 py-2.5 bg-sky-500/15 border border-sky-400/35 text-sky-100 text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+      <span id="statusBannerText">Ready.</span>
+      <button type="button" onclick="hideStatusBanner()" class="text-sky-300 hover:text-white text-xs font-bold">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main id="mainContent" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ==================== SECTION 1: COUNTDOWN TIMER ==================== -->
+    <section id="section-timer" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left / Center: Bold Countdown Clock & Controls -->
+        <div class="lg:col-span-7 win-panel rounded-2xl p-5 sm:p-8 flex flex-col items-center">
+          <!-- Session Label + Functional Awake Toggle Button -->
+          <div class="w-full max-w-md mb-3 flex items-center gap-2">
+            <label for="timerLabelInput" class="sr-only">Session Label</label>
+            <input
+              id="timerLabelInput"
+              type="text"
+              value="Focused Study Block"
+              placeholder="Label this block (e.g., Mock Test, Problem Set, Reading)"
+              class="flex-1 min-w-0 text-center bg-[#07090e] hover:bg-[#0b0f17] focus:bg-[#0b0f17] border border-white/[0.12] focus:border-sky-400 rounded-xl px-3.5 py-2 text-sm font-semibold text-white placeholder-slate-500 outline-none transition-colors"
+            />
+            <button
+              id="wakeLockToggleBtn"
+              type="button"
+              onclick="toggleWakeLock()"
+              title="Keep display awake using Electron powerSaveBlocker (or browser Wake Lock)"
+              class="btn-press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#07090e] hover:bg-[#121826] border border-white/[0.12] text-xs font-extrabold text-slate-300 shrink-0"
+            >
+              <span id="wakeLockDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span id="wakeLockLabel">Awake: Off</span>
+            </button>
+          </div>
+
+          <!-- Clear Awake Status -->
+          <div class="w-full max-w-md mb-4 flex items-center justify-center text-[11px] text-slate-400 px-1">
+            <span id="wakeLockStatusText" class="truncate text-center">Screen sleep allowed (click Awake to lock on).</span>
+          </div>
+
+          <!-- Circular Ring + High-Contrast Digital Readout -->
+          <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-1">
+            <svg class="w-full h-full" viewBox="0 0 240 240">
+              <circle
+                cx="120" cy="120" r="106"
+                fill="none"
+                stroke="rgba(148, 163, 184, 0.14)"
+                stroke-width="11"
+              />
+              <circle
+                id="timerRingCircle"
+                class="progress-ring-circle"
+                cx="120" cy="120" r="106"
+                fill="none"
+                stroke="#0ea5e9"
+                stroke-width="11"
+                stroke-linecap="round"
+                stroke-dasharray="666.02"
+                stroke-dashoffset="0"
+              />
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <span id="timerStateBadge" class="text-[11px] font-extrabold uppercase tracking-widest text-sky-400 mb-1.5">
+                Ready
+              </span>
+              <div id="timerDisplay" class="tabular-nums-mono text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+                00:50:00
+              </div>
+              <div id="timerTargetCaption" class="mt-2 text-xs font-semibold text-slate-400 tabular-nums-mono">
+                Target: 50m 00s
+              </div>
+            </div>
+          </div>
+
+          <!-- Linear Progress Bar -->
+          <div class="w-full max-w-md h-2 rounded-full bg-[#07090e] border border-white/[0.06] overflow-hidden mt-4 mb-6">
+            <div
+              id="timerLinearBar"
+              class="h-full w-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 transition-none"
+              style="transform: scaleX(1); transform-origin: left center; will-change: transform;"
+            ></div>
+          </div>
+
+          <!-- Primary Transport Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
+            <button
+              id="timerStartPauseBtn"
+              type="button"
+              onclick="toggleTimer()"
+              class="btn-press px-7 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/25 flex items-center gap-2 min-w-[136px] justify-center"
+            >
+              <svg id="timerPlayIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <svg id="timerPauseIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+              <span id="timerStartPauseLabel">Start</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="adjustTimerSeconds(60)"
+              class="btn-press px-3.5 py-3 rounded-xl bg-[#151b28] hover:bg-[#1e2738] border border-white/[0.11] text-slate-100 font-bold text-sm tabular-nums-mono"
+            >
+              +1m
+            </button>
+
+            <button
+              type="button"
+              onclick="adjustTimerSeconds(300)"
+              class="btn-press px-3.5 py-3 rounded-xl bg-[#151b28] hover:bg-[#1e2738] border border-white/[0.11] text-slate-100 font-bold text-sm tabular-nums-mono"
+            >
+              +5m
+            </button>
+
+            <button
+              type="button"
+              onclick="resetTimer()"
+              class="btn-press px-4 py-3 rounded-xl bg-[#0b0f17] hover:bg-[#151b28] border border-white/[0.11] text-slate-300 font-bold text-sm"
+            >
+              Reset
+            </button>
+
+            <button
+              type="button"
+              onclick="openTimerScreensaver()"
+              class="btn-press px-4 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-bold text-sm"
+            >
+              Full Screen
+            </button>
+          </div>
+
+          <!-- Custom HH:MM:SS Set Bar -->
+          <div class="w-full max-w-md mt-6 pt-5 border-t border-white/[0.09]">
+            <div class="text-xs font-bold text-slate-300 mb-2.5 flex items-center justify-between">
+              <span>Custom Duration (HH : MM : SS)</span>
+              <span class="text-slate-400 font-mono text-[11px]">Space · R · F</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <input id="customHours" type="number" min="0" max="23" value="0" aria-label="Hours"
+                  class="w-full text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl py-2 text-sm font-bold text-white outline-none" />
+                <span class="block text-[10px] font-bold text-center text-slate-400 mt-1">HR</span>
+              </div>
+              <div>
+                <input id="customMinutes" type="number" min="0" max="59" value="50" aria-label="Minutes"
+                  class="w-full text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl py-2 text-sm font-bold text-white outline-none" />
+                <span class="block text-[10px] font-bold text-center text-slate-400 mt-1">MIN</span>
+              </div>
+              <div>
+                <input id="customSeconds" type="number" min="0" max="59" value="0" aria-label="Seconds"
+                  class="w-full text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl py-2 text-sm font-bold text-white outline-none" />
+                <span class="block text-[10px] font-bold text-center text-slate-400 mt-1">SEC</span>
+              </div>
+              <button
+                type="button"
+                onclick="applyCustomDuration()"
+                class="btn-press h-[38px] rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-extrabold text-xs sm:text-sm"
+              >
+                Set
+              </button>
+            </div>
+          </div>
+
+          <!-- Acoustic Sound Profile & Study Focus Audio Controls -->
+          <div class="w-full max-w-md mt-5 pt-5 border-t border-white/[0.09] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-300">Completion Acoustic Chime</span>
+              <div class="flex items-center gap-2">
+                <select
+                  id="soundProfileSelect"
+                  onchange="onSoundProfileChange()"
+                  aria-label="Completion sound profile"
+                  class="bg-[#07090e] border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 outline-none focus:border-sky-400"
+                >
+                  <option value="felt">Warm Felt Chime</option>
+                  <option value="bowl">Tibetan Singing Bowl</option>
+                  <option value="harp">Soft Harp Arpeggio</option>
+                  <option value="mute">Muted</option>
+                </select>
+                <button
+                  type="button"
+                  onclick="previewSelectedChime()"
+                  class="btn-press px-2.5 py-1.5 rounded-lg bg-[#151b28] hover:bg-[#1e2738] border border-white/[0.12] text-xs font-bold text-sky-300"
+                >
+                  Test
+                </button>
+              </div>
+            </div>
+
+            <!-- Volume Slider -->
+            <div class="flex items-center gap-3">
+              <span class="text-[11px] font-semibold text-slate-400 w-14">Volume</span>
+              <input
+                id="soundVolumeSlider"
+                type="range"
+                min="0"
+                max="100"
+                value="70"
+                oninput="onVolumeChange()"
+                class="flex-1 accent-sky-400 cursor-pointer h-1.5 bg-[#07090e] rounded-lg"
+              />
+              <span id="soundVolumeLabel" class="tabular-nums-mono text-[11px] font-bold text-slate-300 w-9 text-right">70%</span>
+            </div>
+
+            <!-- Pacing Interval Bell + Ambient Brown Noise Toggles -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div class="win-subcard rounded-xl p-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-bold text-slate-200">Pacing Pulse</div>
+                  <div class="text-[10px] text-slate-400">Soft bell every N sec</div>
+                </div>
+                <select
+                  id="pacingIntervalSelect"
+                  onchange="onPacingIntervalChange()"
+                  aria-label="Per-question pacing interval"
+                  class="bg-[#07090e] border border-white/[0.12] rounded-lg px-2 py-1 text-xs font-bold text-amber-300 outline-none"
+                >
+                  <option value="0">Off</option>
+                  <option value="30">30s (Rapid)</option>
+                  <option value="45">45s (Standard)</option>
+                  <option value="60">60s (Analytical)</option>
+                  <option value="90">90s (Deep)</option>
+                </select>
+              </div>
+
+              <div class="win-subcard rounded-xl p-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-bold text-slate-200">Focus Brown Noise</div>
+                  <div class="text-[10px] text-slate-400">Blocks room noise</div>
+                </div>
+                <button
+                  id="brownNoiseToggleBtn"
+                  type="button"
+                  onclick="toggleBrownNoise()"
+                  class="btn-press px-2.5 py-1 rounded-lg bg-[#07090e] border border-white/[0.12] text-xs font-bold text-slate-300"
+                >
+                  Off
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Saved Presets + Today's Focus Streak & Session Log -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- Saved Timer Presets -->
+          <div class="win-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-base font-extrabold text-white">Saved Timers</h2>
+                <p class="text-xs text-slate-400">One click to load and start immediately</p>
+              </div>
+              <span id="presetCountBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-md bg-[#07090e] border border-white/[0.1] text-sky-300">6</span>
+            </div>
+
+            <div id="presetsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Add Custom Preset -->
+            <div class="pt-3.5 border-t border-white/[0.09] flex items-center gap-2">
+              <input
+                id="newPresetName"
+                type="text"
+                placeholder="Preset name (e.g. Mock Sprint)"
+                class="flex-1 min-w-0 bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-medium text-white placeholder-slate-500 outline-none"
+              />
+              <input
+                id="newPresetMins"
+                type="number"
+                min="1"
+                max="720"
+                placeholder="Min"
+                aria-label="Preset minutes"
+                class="w-20 tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder-slate-500 outline-none text-center"
+              />
+              <button
+                type="button"
+                onclick="addCustomPreset()"
+                class="btn-press px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-200 text-xs font-extrabold shrink-0"
+              >
+                + Save
+              </button>
+            </div>
+          </div>
+
+          <!-- Session Log & Daily Focus Total -->
+          <div class="win-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-3.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-extrabold text-white">Focus Log</h2>
+                  <span id="todayFocusTotalBadge" class="tabular-nums-mono text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                    Today: 0m
+                  </span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">Completed blocks saved automatically</p>
+              </div>
+              <button
+                type="button"
+                onclick="clearSessionLog()"
+                class="text-xs font-bold text-slate-400 hover:text-rose-300 transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div id="sessionLogList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: PRECISION STOPWATCH ==================== -->
+    <section id="section-stopwatch" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Stopwatch Clock Panel -->
+        <div class="lg:col-span-6 win-panel rounded-2xl p-6 sm:p-8 flex flex-col items-center">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-sky-400 mb-2">
+            High-FPS Precision Stopwatch
+          </span>
+
+          <div class="my-5 text-center">
+            <div id="swMainDisplay" class="tabular-nums-mono text-4xl sm:text-6xl font-extrabold tracking-tight text-white">
+              00:00:00
+            </div>
+            <div id="swMsDisplay" class="tabular-nums-mono text-xl sm:text-2xl font-bold text-sky-400 mt-1">
+              .000
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 mt-3 w-full">
+            <button
+              id="swStartPauseBtn"
+              type="button"
+              onclick="toggleStopwatch()"
+              class="btn-press px-7 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/25 min-w-[128px]"
+            >
+              Start
+            </button>
+            <button
+              id="swLapBtn"
+              type="button"
+              onclick="recordLap()"
+              disabled
+              class="btn-press px-5 py-3 rounded-xl bg-[#151b28] hover:bg-[#1e2738] disabled:opacity-40 disabled:pointer-events-none border border-white/[0.11] text-white font-bold text-sm"
+            >
+              Lap
+            </button>
+            <button
+              type="button"
+              onclick="resetStopwatch()"
+              class="btn-press px-5 py-3 rounded-xl bg-[#0b0f17] hover:bg-[#151b28] border border-white/[0.11] text-slate-300 font-bold text-sm"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onclick="openStopwatchScreensaver()"
+              title="Launch Full-Screen Stopwatch Screensaver (Shortcut: S or F)"
+              class="btn-press px-4 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 font-bold text-sm flex items-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+              <span>Stopwatch Screensaver</span>
+            </button>
+          </div>
+
+          <!-- Quick Stats Row -->
+          <div class="grid grid-cols-3 gap-3 w-full mt-7 pt-5 border-t border-white/[0.09] text-center">
+            <div class="win-subcard rounded-xl p-3">
+              <div class="text-[11px] font-bold text-slate-400">Laps</div>
+              <div id="swLapCount" class="tabular-nums-mono text-base font-extrabold text-white mt-0.5">0</div>
+            </div>
+            <div class="win-subcard rounded-xl p-3">
+              <div class="text-[11px] font-bold text-emerald-400">Fastest Split</div>
+              <div id="swFastestLap" class="tabular-nums-mono text-sm font-bold text-emerald-300 mt-0.5">--</div>
+            </div>
+            <div class="win-subcard rounded-xl p-3">
+              <div class="text-[11px] font-bold text-amber-400">Slowest Split</div>
+              <div id="swSlowestLap" class="tabular-nums-mono text-sm font-bold text-amber-300 mt-0.5">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Laps Table Panel -->
+        <div class="lg:col-span-6 win-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Lap Splits & Deltas</h2>
+              <p class="text-xs text-slate-400">Track question-by-question or section intervals</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                onclick="copyLapsSummary()"
+                class="btn-press px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-bold text-sky-300"
+              >
+                Copy Laps
+              </button>
+              <button
+                type="button"
+                onclick="clearLaps()"
+                class="text-xs font-bold text-slate-400 hover:text-rose-300 transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-[360px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/[0.1] text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 px-3">Lap</th>
+                  <th class="py-2.5 px-3">Split Time</th>
+                  <th class="py-2.5 px-3 text-right">Total Time</th>
+                </tr>
+              </thead>
+              <tbody id="lapsTableBody" class="divide-y divide-white/[0.06] text-sm tabular-nums-mono">
+                <tr>
+                  <td colspan="3" class="py-10 text-center text-xs text-slate-500 font-sans">
+                    Start the stopwatch and press <strong>Lap</strong> to record splits.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: UNIVERSAL EXAM PACE CALCULATOR ==================== -->
+    <section id="section-calculator" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Subject Question & Pace Inputs -->
+        <div class="lg:col-span-7 win-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.09]">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">Universal Question-Time Calculator</h2>
+              <p class="text-xs text-slate-400">Choose any exam template or add custom subjects &amp; seconds per question</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select
+                id="examProfileSelect"
+                onchange="onExamProfileChange()"
+                aria-label="Exam profile template"
+                class="bg-[#07090e] border border-white/[0.14] focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-bold text-sky-300 outline-none"
+              >
+                <option value="universal">Universal / Custom Exam</option>
+                <option value="medical">Medical Entrance (PCB)</option>
+                <option value="engineering">Engineering Entrance (PCM)</option>
+                <option value="aptitude">Civil Services / Aptitude</option>
+                <option value="coding">Coding / CS Assessment</option>
+                <option value="law_comm">Law / Commerce / Boards</option>
+              </select>
+              <button
+                type="button"
+                onclick="resetCalculatorToZero()"
+                class="btn-press px-2.5 py-2 rounded-xl bg-[#0b0f17] hover:bg-[#151b28] border border-white/[0.11] text-xs font-bold text-slate-400 shrink-0"
+              >
+                Zero All
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Subject Rows Container -->
+          <div id="subjectRowsContainer" class="space-y-3">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- Add Custom Subject Row -->
+          <div class="pt-3 border-t border-white/[0.09] flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <input
+              id="newSubjectName"
+              type="text"
+              placeholder="Add subject (e.g. Current Affairs, Data Interpretation)"
+              class="flex-1 min-w-[160px] bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-semibold text-white placeholder-slate-500 outline-none"
+            />
+            <input
+              id="newSubjectQs"
+              type="number"
+              min="0"
+              max="500"
+              placeholder="Qs"
+              aria-label="New subject questions"
+              class="w-20 text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl px-2 py-2 text-xs font-bold text-white placeholder-slate-500 outline-none"
+            />
+            <input
+              id="newSubjectSec"
+              type="number"
+              min="5"
+              max="600"
+              placeholder="Sec/Q"
+              aria-label="New subject seconds per question"
+              class="w-20 text-center tabular-nums-mono bg-[#07090e] border border-white/[0.11] focus:border-sky-400 rounded-xl px-2 py-2 text-xs font-bold text-sky-300 placeholder-slate-500 outline-none"
+            />
+            <button
+              type="button"
+              onclick="addCustomSubject()"
+              class="btn-press px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-200 text-xs font-extrabold shrink-0"
+            >
+              + Add Subject
+            </button>
+          </div>
+        </div>
+
+        <!-- Calculated Total & Launch Into Timer -->
+        <div class="lg:col-span-5 win-panel rounded-2xl p-6 space-y-5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="calcProfileBadge" class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Universal / Custom Exam</span>
+              <span id="calcAvgPaceBadge" class="tabular-nums-mono text-[11px] font-bold text-slate-400">Avg: --s / Q</span>
+            </div>
+            <div id="calcTotalDuration" class="tabular-nums-mono text-3xl sm:text-4xl font-extrabold text-white mt-1">
+              00:00:00
+            </div>
+            <p id="calcTotalMeta" class="text-xs font-semibold text-slate-400 mt-1 tabular-nums-mono">
+              0 total questions · 0.0 minutes
+            </p>
+          </div>
+
+          <!-- Multi-Subject Distribution Bar & Breakdown -->
+          <div class="space-y-2.5">
+            <div id="calcDistributionBar" class="h-3 w-full rounded-full bg-[#07090e] border border-white/[0.08] overflow-hidden flex">
+              <!-- Populated dynamically by JS -->
+            </div>
+            <div id="calcLegendList" class="space-y-1.5 text-xs font-bold text-slate-300 tabular-nums-mono">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Optional Buffer Toggle -->
+          <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0b0f17] border border-white/[0.09] cursor-pointer">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-slate-200">Add 10-minute review / answer-sheet buffer</div>
+              <div class="text-[11px] text-slate-400">Helpful for mock tests &amp; OMR/submission checks</div>
+            </div>
+            <input
+              id="calcBufferToggle"
+              type="checkbox"
+              onchange="recalculateSubjectTimes()"
+              class="w-4 h-4 accent-sky-400 rounded cursor-pointer"
+            />
+          </label>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              onclick="loadCalculatedTimeIntoTimer(false)"
+              class="btn-press py-3 px-4 rounded-xl bg-[#151b28] hover:bg-[#1e2738] border border-white/[0.12] text-white font-bold text-sm"
+            >
+              Load into Timer
+            </button>
+            <button
+              type="button"
+              onclick="loadCalculatedTimeIntoTimer(true)"
+              class="btn-press py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/25"
+            >
+              Load &amp; Start Now
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== SCREENSAVER MODE A: OLED STANDBY-STYLE TIMER ==================== -->
+  <div
+    id="timerScreensaver"
+    class="screensaver-layer hidden flex-col items-center justify-center p-6 cursor-pointer"
+    onmousemove="revealTimerScreensaverControls()"
+    onclick="closeTimerScreensaver()"
+  >
+    <div id="ssTimerAurora" class="ss-aurora-glow"></div>
+
+    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center w-full max-w-6xl">
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] backdrop-blur-md mb-4 sm:mb-6">
+        <span id="ssTimerStatusDot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span id="ssTimerStatusTag" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-sky-400">
+          Focus
+        </span>
+        <span class="text-white/20">•</span>
+        <span id="ssTimerSessionLabel" class="text-xs sm:text-sm font-bold text-slate-200 tracking-wide">
+          Focused Study Block
+        </span>
+      </div>
+
+      <div
+        id="ssTimerBigClock"
+        class="tabular-nums-mono font-extrabold text-white leading-none"
+        style="font-size: clamp(5.5rem, 19.5vw, 17.5rem); letter-spacing: -0.04em;"
+      >
+        00:50:00
+      </div>
+
+      <div class="w-full max-w-2xl h-2 rounded-full bg-white/[0.08] overflow-hidden mt-7 sm:mt-9">
+        <div
+          id="ssTimerProgressBar"
+          class="h-full w-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400"
+          style="transform: scaleX(1); transform-origin: left center; will-change: transform;"
+        ></div>
+      </div>
+
+      <div class="mt-4 sm:mt-5 flex items-center justify-center gap-3 text-xs sm:text-base font-bold text-slate-400 tabular-nums-mono">
+        <span id="ssTimerEndsAt">Ends at 08:26 PM</span>
+        <span class="text-white/20">•</span>
+        <span id="ssTimerPercentLeft" class="text-sky-300">100% remaining</span>
+      </div>
+    </div>
+
+    <div
+      id="ssTimerControls"
+      onclick="event.stopPropagation()"
+      class="fixed bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 rounded-full bg-white/[0.07] backdrop-blur-xl transition-opacity duration-500 opacity-0 pointer-events-auto"
+    >
+      <button
+        id="ssTimerStartPauseBtn"
+        type="button"
+        onclick="toggleTimer()"
+        class="btn-press px-5 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm"
+      >
+        Pause
+      </button>
+      <button
+        type="button"
+        onclick="adjustTimerSeconds(60)"
+        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white font-bold text-xs sm:text-sm tabular-nums-mono"
+      >
+        +1m
+      </button>
+      <button
+        type="button"
+        onclick="closeTimerScreensaver()"
+        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-rose-500/30 text-slate-200 font-bold text-xs sm:text-sm"
+      >
+        Exit
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREENSAVER MODE B: OLED STANDBY STOPWATCH ==================== -->
+  <div
+    id="stopwatchScreensaver"
+    class="screensaver-layer hidden flex-col items-center justify-center p-6 cursor-pointer"
+    onmousemove="revealStopwatchScreensaverControls()"
+    onclick="closeStopwatchScreensaver()"
+  >
+    <div class="ss-aurora-glow sw-emerald"></div>
+
+    <div class="standby-drift-container relative z-10 flex flex-col items-center justify-center text-center w-full max-w-6xl">
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] backdrop-blur-md mb-4 sm:mb-6">
+        <span id="ssSwStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="ssSwStatusTag" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-emerald-400">
+          Stopwatch
+        </span>
+      </div>
+
+      <div class="flex items-baseline justify-center gap-1 sm:gap-3">
+        <div
+          id="ssSwBigClock"
+          class="tabular-nums-mono font-extrabold text-white leading-none"
+          style="font-size: clamp(5rem, 18.5vw, 16.5rem); letter-spacing: -0.04em;"
+        >
+          00:00:00
+        </div>
+        <div
+          id="ssSwCentis"
+          class="tabular-nums-mono font-extrabold text-emerald-400 leading-none"
+          style="font-size: clamp(2.1rem, 6.5vw, 5.5rem); letter-spacing: -0.03em;"
+        >
+          .00
+        </div>
+      </div>
+
+      <div class="mt-6 sm:mt-8 inline-flex items-center gap-3 px-5 py-2 rounded-full bg-white/[0.04] text-xs sm:text-base font-bold text-slate-300 tabular-nums-mono">
+        <span id="ssSwLapNumber" class="text-emerald-300">Lap 1</span>
+        <span class="text-white/20">•</span>
+        <span id="ssSwCurrentSplit">Split 00:00:00.00</span>
+      </div>
+    </div>
+
+    <div
+      id="ssSwControls"
+      onclick="event.stopPropagation()"
+      class="fixed bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 rounded-full bg-white/[0.07] backdrop-blur-xl transition-opacity duration-500 opacity-0 pointer-events-auto"
+    >
+      <button
+        id="ssSwStartPauseBtn"
+        type="button"
+        onclick="toggleStopwatch()"
+        class="btn-press px-5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm"
+      >
+        Start
+      </button>
+      <button
+        id="ssSwLapBtn"
+        type="button"
+        onclick="recordLap()"
+        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white font-bold text-xs sm:text-sm"
+      >
+        Lap (Space)
+      </button>
+      <button
+        type="button"
+        onclick="closeStopwatchScreensaver()"
+        class="btn-press px-4 py-2 rounded-full bg-white/[0.08] hover:bg-rose-500/30 text-slate-200 font-bold text-xs sm:text-sm"
+      >
+        Exit
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREENSAVER MODE C: STANDBY LIVE CLOCK ==================== -->
+  <!-- Zero visible buttons. Left-clicking anywhere on the screen immediately exits back to the app. -->
+  <div
+    id="standbyScreensaver"
+    class="screensaver-layer hidden flex-col items-center justify-center p-6 cursor-pointer"
+    onclick="closeStandbyScreensaver()"
+  >
+    <div class="standby-drift-container flex flex-col items-center justify-center text-center w-full">
+      <div
+        id="standbyDateLine"
+        class="text-sm sm:text-xl md:text-2xl font-extrabold uppercase tracking-[0.26em] text-amber-400/90 mb-3 sm:mb-5"
+      >
+        FRIDAY, DECEMBER 11
+      </div>
+
+      <div class="flex items-baseline justify-center gap-2 sm:gap-4">
+        <div
+          id="standbyMainTime"
+          class="tabular-nums-mono font-black text-white leading-none"
+          style="font-size: clamp(4.75rem, 21vw, 16.5rem); letter-spacing: -0.04em;"
+        >
+          07:55
+        </div>
+        <div class="flex flex-col items-start justify-end pb-2 sm:pb-4">
+          <span
+            id="standbySeconds"
+            class="tabular-nums-mono font-extrabold text-amber-400 leading-none"
+            style="font-size: clamp(1.5rem, 4.5vw, 3.75rem);"
+          >
+            00
+          </span>
+          <span
+            id="standbyAmPm"
+            class="font-extrabold tracking-widest text-slate-400 uppercase mt-1"
+            style="font-size: clamp(0.9rem, 2.2vw, 1.75rem);"
+          >
+            PM
+          </span>
+        </div>
+      </div>
+
+      <div
+        id="standbyActiveTimerPill"
+        class="hidden mt-8 px-4 py-1.5 rounded-full bg-white/[0.06] text-xs sm:text-sm font-bold text-sky-300 tabular-nums-mono"
+      >
+        Timer · 00:50:00
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       STORAGE KEYS & UNIVERSAL EXAM PROFILES
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      PRESETS: 'chronolab_timer_presets_v3',
+      SESSIONS: 'chronolab_sessions_v3',
+      SOUND_PROFILE: 'chronolab_sound_profile_v3',
+      SOUND_VOLUME: 'chronolab_sound_volume_v3',
+      EXAM_PROFILE: 'chronolab_exam_profile_v3',
+      EXAM_SUBJECTS: 'chronolab_exam_subjects_v3'
+    };
+
+    const DEFAULT_PRESETS = [
+      { id: 'p-15', label: '15m Sprint', seconds: 15 * 60 },
+      { id: 'p-30', label: '30m Drill', seconds: 30 * 60 },
+      { id: 'p-45', label: '45m Block', seconds: 45 * 60 },
+      { id: 'p-50', label: '50m Focus', seconds: 50 * 60 },
+      { id: 'p-60', label: '1h Session', seconds: 60 * 60 },
+      { id: 'p-120', label: '2h Mock', seconds: 120 * 60 }
+    ];
+
+    const SUBJECT_COLORS = [
+      '#38bdf8', // sky
+      '#fbbf24', // amber
+      '#34d399', // emerald
+      '#a78bfa', // violet
+      '#f472b6', // pink
+      '#fb923c'  // orange
+    ];
+
+    const EXAM_PROFILES = {
+      universal: {
+        name: 'Universal / Custom Exam',
+        subjects: [
+          { id: 'u-1', name: 'Section A (Core)', questions: 30, secPerQ: 60, color: '#38bdf8' },
+          { id: 'u-2', name: 'Section B (Analytical)', questions: 25, secPerQ: 75, color: '#fbbf24' },
+          { id: 'u-3', name: 'Section C (Rapid)', questions: 40, secPerQ: 40, color: '#34d399' }
+        ]
+      },
+      medical: {
+        name: 'Medical Entrance (PCB)',
+        subjects: [
+          { id: 'm-1', name: 'Physics', questions: 45, secPerQ: 60, color: '#38bdf8' },
+          { id: 'm-2', name: 'Chemistry', questions: 45, secPerQ: 45, color: '#fbbf24' },
+          { id: 'm-3', name: 'Biology', questions: 90, secPerQ: 30, color: '#34d399' }
+        ]
+      },
+      engineering: {
+        name: 'Engineering Entrance (PCM)',
+        subjects: [
+          { id: 'e-1', name: 'Physics', questions: 25, secPerQ: 75, color: '#38bdf8' },
+          { id: 'e-2', name: 'Chemistry', questions: 25, secPerQ: 60, color: '#fbbf24' },
+          { id: 'e-3', name: 'Mathematics', questions: 25, secPerQ: 90, color: '#a78bfa' }
+        ]
+      },
+      aptitude: {
+        name: 'Civil Services / Aptitude',
+        subjects: [
+          { id: 'a-1', name: 'Quantitative Aptitude', questions: 35, secPerQ: 65, color: '#38bdf8' },
+          { id: 'a-2', name: 'Logical Reasoning', questions: 35, secPerQ: 55, color: '#fbbf24' },
+          { id: 'a-3', name: 'General Studies', questions: 50, secPerQ: 45, color: '#34d399' }
+        ]
+      },
+      coding: {
+        name: 'Coding / CS Assessment',
+        subjects: [
+          { id: 'c-1', name: 'DSA & Algorithms', questions: 3, secPerQ: 900, color: '#38bdf8' },
+          { id: 'c-2', name: 'Core CS MCQs', questions: 30, secPerQ: 60, color: '#fbbf24' },
+          { id: 'c-3', name: 'SQL / System Design', questions: 5, secPerQ: 240, color: '#34d399' }
+        ]
+      },
+      law_comm: {
+        name: 'Law / Commerce / Boards',
+        subjects: [
+          { id: 'l-1', name: 'Legal / Account Problems', questions: 20, secPerQ: 120, color: '#38bdf8' },
+          { id: 'l-2', name: 'Case / Passage Analysis', questions: 24, secPerQ: 90, color: '#fbbf24' },
+          { id: 'l-3', name: 'Concept & GK Questions', questions: 40, secPerQ: 45, color: '#34d399' }
+        ]
+      }
+    };
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 106;
+
+    let activeSection = 'timer';
+    let soundProfile = loadString(STORAGE_KEYS.SOUND_PROFILE, 'felt');
+    let soundVolume = loadNumber(STORAGE_KEYS.SOUND_VOLUME, 70);
+
+    // Exam Calculator state
+    let currentExamProfileKey = loadString(STORAGE_KEYS.EXAM_PROFILE, 'universal');
+    let examSubjects = loadExamSubjects(currentExamProfileKey);
+
+    // Timer state
+    let timerTotalMs = 50 * 60 * 1000;
+    let timerRemainingMs = 50 * 60 * 1000;
+    let timerRunning = false;
+    let timerLastTick = 0;
+
+    // Optional per-question pacing bell state
+    let pacingIntervalSec = 0;
+    let pacingAccumulatorMs = 0;
+
+    // Stopwatch state
+    let swElapsedMs = 0;
+    let swRunning = false;
+    let swLastTick = 0;
+    let swLaps = [];
+
+    // Screensaver states
+    let timerScreensaverOpen = false;
+    let stopwatchScreensaverOpen = false;
+    let standbyScreensaverOpen = false;
+    let ssControlsFadeTimeout = null;
+    let ssSwControlsFadeTimeout = null;
+
+    // Awake / Wake Lock state (supports Electron powerSaveBlocker + browser Wake Lock)
+    let wakeLockActive = false;
+    let wakeLockSentinel = null;
+
+    // Shared AudioContext & Brown Noise nodes
+    let sharedAudioCtx = null;
+    let brownNoiseRunning = false;
+    let brownNoiseGain = null;
+    let brownNoiseSource = null;
+
+    // Presets & Sessions
+    let presets = loadPresets();
+    let sessions = loadSessions();
+
+    // Shared RAF loop ID
+    let rafId = null;
+
+    /* =========================================================================
+       SAFE STORAGE HELPERS
+       ========================================================================= */
+    function loadString(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveString(key, val) {
+      try {
+        localStorage.setItem(key, String(val));
+      } catch (_) {}
+    }
+
+    function loadNumber(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) return fallback;
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) ? parsed : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function cloneProfileSubjects(profileKey) {
+      const profile = EXAM_PROFILES[profileKey] || EXAM_PROFILES.universal;
+      return profile.subjects.map((s) => ({ ...s }));
+    }
+
+    function loadExamSubjects(profileKey) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.EXAM_SUBJECTS);
+        if (!raw) return cloneProfileSubjects(profileKey);
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+        return cloneProfileSubjects(profileKey);
+      } catch (_) {
+        return cloneProfileSubjects(profileKey);
+      }
+    }
+
+    function persistExamSubjects() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.EXAM_SUBJECTS, JSON.stringify(examSubjects));
+      } catch (_) {}
+    }
+
+    function loadPresets() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PRESETS);
+        if (!raw) return [...DEFAULT_PRESETS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_PRESETS];
+      } catch (_) {
+        return [...DEFAULT_PRESETS];
+      }
+    }
+
+    function persistPresets() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRESETS, JSON.stringify(presets));
+      } catch (_) {}
+    }
+
+    function loadSessions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function persistSessions() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       INLINE BANNER
+       ========================================================================= */
+    function showStatusBanner(message) {
+      const banner = document.getElementById('statusBanner');
+      const text = document.getElementById('statusBannerText');
+      text.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function hideStatusBanner() {
+      document.getElementById('statusBanner').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       NATIVE ELECTRON powerSaveBlocker + BROWSER WAKE LOCK INTEGRATION
+       ========================================================================= */
+    function hasElectronIpc() {
+      try {
+        return typeof window !== 'undefined' && typeof window.require === 'function';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function updateWakeButtonUI(statusNote = '') {
+      const btn = document.getElementById('wakeLockToggleBtn');
+      const dot = document.getElementById('wakeLockDot');
+      const label = document.getElementById('wakeLockLabel');
+      const statusEl = document.getElementById('wakeLockStatusText');
+
+      if (wakeLockActive) {
+        label.textContent = 'Awake: On';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        btn.className = 'btn-press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 shrink-0';
+        statusEl.textContent = statusNote || 'Display Wake Lock active.';
+        statusEl.className = 'truncate text-center text-emerald-300 font-medium';
+      } else {
+        label.textContent = 'Awake: Off';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        btn.className = 'btn-press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#07090e] hover:bg-[#121826] border border-white/[0.12] text-xs font-extrabold text-slate-300 shrink-0';
+        statusEl.textContent = statusNote || 'Screen sleep allowed (click Awake to lock on).';
+        statusEl.className = 'truncate text-center text-slate-400';
+      }
+    }
+
+    async function toggleWakeLock() {
+      const wantAwake = !wakeLockActive;
+
+      if (hasElectronIpc()) {
+        try {
+          const { ipcRenderer } = window.require('electron');
+          const result = await ipcRenderer.invoke('toggle-awake', wantAwake);
+          wakeLockActive = Boolean(result);
+          updateWakeButtonUI(
+            wakeLockActive
+              ? 'Display Wake Lock active.'
+              : 'Screen sleep allowed.'
+          );
+          return;
+        } catch (_err) {
+          if (!wantAwake) {
+            wakeLockActive = false;
+            updateWakeButtonUI('Screen sleep allowed.');
+            return;
+          }
+          // Fall through to browser Wake Lock API if IPC handler isn't registered
+        }
+      }
+
+      if ('wakeLock' in navigator && typeof navigator.wakeLock.request === 'function') {
+        try {
+          if (wantAwake) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockActive = true;
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+              wakeLockActive = false;
+              updateWakeButtonUI('Screen sleep allowed.');
+            });
+            updateWakeButtonUI('Display Wake Lock active.');
+          } else {
+            if (wakeLockSentinel) {
+              await wakeLockSentinel.release();
+              wakeLockSentinel = null;
+            }
+            wakeLockActive = false;
+            updateWakeButtonUI('Screen sleep allowed.');
+          }
+        } catch (_err) {
+          wakeLockActive = false;
+          updateWakeButtonUI('Wake Lock unavailable in this window.');
+        }
+      } else {
+        wakeLockActive = false;
+        updateWakeButtonUI('Wake Lock unavailable in this browser.');
+      }
+    }
+
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && wakeLockActive && !hasElectronIpc() && 'wakeLock' in navigator && !wakeLockSentinel) {
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            wakeLockActive = false;
+            updateWakeButtonUI();
+          });
+        } catch (_) {
+          wakeLockActive = false;
+          updateWakeButtonUI();
+        }
+      }
+    });
+
+    /* =========================================================================
+       WARM ACOUSTIC WEB AUDIO ENGINE (NO HARSH/DIGITAL BEEPS)
+       ========================================================================= */
+    function getAudioContext() {
+      if (!sharedAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    function playWarmAcousticNote(ctx, freq, startTime, duration, peakGain, detuneCents = 0) {
+      const oscMain = ctx.createOscillator();
+      oscMain.type = 'sine';
+      oscMain.frequency.setValueAtTime(freq, startTime);
+      oscMain.detune.setValueAtTime(detuneCents, startTime);
+
+      const oscHarmonic = ctx.createOscillator();
+      oscHarmonic.type = 'triangle';
+      oscHarmonic.frequency.setValueAtTime(freq * 2, startTime);
+
+      const harmonicGain = ctx.createGain();
+      harmonicGain.gain.setValueAtTime(0.16, startTime);
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.setValueAtTime(920, startTime);
+      lowpass.Q.setValueAtTime(0.7, startTime);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, startTime);
+      env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain), startTime + 0.045);
+      env.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      oscMain.connect(lowpass);
+      oscHarmonic.connect(harmonicGain);
+      harmonicGain.connect(lowpass);
+      lowpass.connect(env);
+      env.connect(ctx.destination);
+
+      oscMain.start(startTime);
+      oscHarmonic.start(startTime);
+      oscMain.stop(startTime + duration + 0.05);
+      oscHarmonic.stop(startTime + duration + 0.05);
+    }
+
+    function playCompletionChime() {
+      if (soundProfile === 'mute' || soundVolume <= 0) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime + 0.02;
+        const volScale = (soundVolume / 100) * 0.22;
+
+        if (soundProfile === 'felt') {
+          const notes = [349.23, 440.00, 523.25, 659.25, 783.99];
+          notes.forEach((freq, i) => {
+            playWarmAcousticNote(ctx, freq, now + i * 0.14, 2.6, volScale * (1 - i * 0.08), (i % 2 === 0 ? -3 : 3));
+          });
+        } else if (soundProfile === 'bowl') {
+          playWarmAcousticNote(ctx, 146.83, now, 3.8, volScale * 1.15, -2);
+          playWarmAcousticNote(ctx, 220.00, now + 0.08, 3.4, volScale * 0.75, 3);
+          playWarmAcousticNote(ctx, 369.99, now + 0.18, 2.9, volScale * 0.45, -1);
+        } else if (soundProfile === 'harp') {
+          const harpNotes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+          harpNotes.forEach((freq, i) => {
+            playWarmAcousticNote(ctx, freq, now + i * 0.11, 2.2, volScale * 0.85, 2);
+          });
+        }
+      } catch (_) {}
+    }
+
+    function playSubtlePacingPulse() {
+      if (soundProfile === 'mute' || soundVolume <= 0) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.01;
+        const volScale = (soundVolume / 100) * 0.09;
+        playWarmAcousticNote(ctx, 523.25, now, 0.55, volScale, 0);
+      } catch (_) {}
+    }
+
+    function previewSelectedChime() {
+      playCompletionChime();
+    }
+
+    function onSoundProfileChange() {
+      soundProfile = document.getElementById('soundProfileSelect').value;
+      saveString(STORAGE_KEYS.SOUND_PROFILE, soundProfile);
+      if (soundProfile !== 'mute') {
+        playCompletionChime();
+      }
+    }
+
+    function onVolumeChange() {
+      soundVolume = parseInt(document.getElementById('soundVolumeSlider').value, 10) || 0;
+      document.getElementById('soundVolumeLabel').textContent = `${soundVolume}%`;
+      saveString(STORAGE_KEYS.SOUND_VOLUME, soundVolume);
+    }
+
+    function onPacingIntervalChange() {
+      pacingIntervalSec = parseInt(document.getElementById('pacingIntervalSelect').value, 10) || 0;
+      pacingAccumulatorMs = 0;
+    }
+
+    /* =========================================================================
+       AMBIENT BROWN NOISE FOCUS GENERATOR (WEB AUDIO)
+       ========================================================================= */
+    function toggleBrownNoise() {
+      const btn = document.getElementById('brownNoiseToggleBtn');
+      if (brownNoiseRunning) {
+        if (brownNoiseSource) {
+          try { brownNoiseSource.stop(); } catch (_) {}
+          brownNoiseSource = null;
+        }
+        brownNoiseRunning = false;
+        btn.textContent = 'Off';
+        btn.className = 'btn-press px-2.5 py-1 rounded-lg bg-[#07090e] border border-white/[0.12] text-xs font-bold text-slate-300';
+        return;
+      }
+
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const bufferSize = ctx.sampleRate * 4;
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = output[i];
+          output[i] *= 2.8;
+        }
+
+        brownNoiseSource = ctx.createBufferSource();
+        brownNoiseSource.buffer = noiseBuffer;
+        brownNoiseSource.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(340, ctx.currentTime);
+
+        brownNoiseGain = ctx.createGain();
+        brownNoiseGain.gain.setValueAtTime(0.08, ctx.currentTime);
+
+        brownNoiseSource.connect(filter);
+        filter.connect(brownNoiseGain);
+        brownNoiseGain.connect(ctx.destination);
+        brownNoiseSource.start();
+
+        brownNoiseRunning = true;
+        btn.textContent = 'On';
+        btn.className = 'btn-press px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-300';
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       SCREENSAVER MODE A: OLED STANDBY-STYLE TIMER
+       ========================================================================= */
+    function openTimerScreensaver() {
+      if (standbyScreensaverOpen) closeStandbyScreensaver();
+      if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
+      timerScreensaverOpen = true;
+      const overlay = document.getElementById('timerScreensaver');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      if (overlay.requestFullscreen && !document.fullscreenElement) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+
+      renderTimerVisuals();
+      revealTimerScreensaverControls();
+    }
+
+    function closeTimerScreensaver() {
+      if (!timerScreensaverOpen) return;
+      timerScreensaverOpen = false;
+      const overlay = document.getElementById('timerScreensaver');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      clearTimeout(ssControlsFadeTimeout);
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function revealTimerScreensaverControls() {
+      if (!timerScreensaverOpen) return;
+      const controls = document.getElementById('ssTimerControls');
+      controls.style.opacity = '1';
+      clearTimeout(ssControlsFadeTimeout);
+      ssControlsFadeTimeout = setTimeout(() => {
+        if (timerScreensaverOpen) {
+          controls.style.opacity = '0';
+        }
+      }, 2400);
+    }
+
+    /* =========================================================================
+       SCREENSAVER MODE B: OLED STANDBY-STYLE STOPWATCH
+       ========================================================================= */
+    function openStopwatchScreensaver() {
+      if (timerScreensaverOpen) closeTimerScreensaver();
+      if (standbyScreensaverOpen) closeStandbyScreensaver();
+      stopwatchScreensaverOpen = true;
+      const overlay = document.getElementById('stopwatchScreensaver');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      if (overlay.requestFullscreen && !document.fullscreenElement) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+
+      updateStopwatchButtons();
+      renderStopwatchDisplay();
+      revealStopwatchScreensaverControls();
+    }
+
+    function closeStopwatchScreensaver() {
+      if (!stopwatchScreensaverOpen) return;
+      stopwatchScreensaverOpen = false;
+      const overlay = document.getElementById('stopwatchScreensaver');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      clearTimeout(ssSwControlsFadeTimeout);
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function revealStopwatchScreensaverControls() {
+      if (!stopwatchScreensaverOpen) return;
+      const controls = document.getElementById('ssSwControls');
+      controls.style.opacity = '1';
+      clearTimeout(ssSwControlsFadeTimeout);
+      ssSwControlsFadeTimeout = setTimeout(() => {
+        if (stopwatchScreensaverOpen) {
+          controls.style.opacity = '0';
+        }
+      }, 2400);
+    }
+
+    /* =========================================================================
+       SCREENSAVER MODE C: STANDBY LIVE CLOCK (INVISIBLE LEFT-CLICK BACK)
+       ========================================================================= */
+    function openStandbyScreensaver() {
+      if (timerScreensaverOpen) closeTimerScreensaver();
+      if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
+      standbyScreensaverOpen = true;
+      const overlay = document.getElementById('standbyScreensaver');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      if (overlay.requestFullscreen && !document.fullscreenElement) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+
+      updateStandbyClock();
+      ensureRafLoop();
+    }
+
+    function closeStandbyScreensaver() {
+      if (!standbyScreensaverOpen) return;
+      standbyScreensaverOpen = false;
+      const overlay = document.getElementById('standbyScreensaver');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function updateStandbyClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      if (hours === 0) hours = 12;
+
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      const secs = String(now.getSeconds()).padStart(2, '0');
+
+      const dateStr = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric'
+      }).toUpperCase();
+
+      document.getElementById('standbyDateLine').textContent = dateStr;
+      document.getElementById('standbyMainTime').textContent = `${String(hours).padStart(2, '0')}:${mins}`;
+      document.getElementById('standbySeconds').textContent = secs;
+      document.getElementById('standbyAmPm').textContent = ampm;
+
+      const timerPill = document.getElementById('standbyActiveTimerPill');
+      if (timerRunning && timerRemainingMs > 0) {
+        const remSec = Math.ceil(timerRemainingMs / 1000);
+        timerPill.textContent = `Timer · ${formatHMS(remSec)}`;
+        timerPill.classList.remove('hidden');
+      } else {
+        timerPill.classList.add('hidden');
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        if (timerScreensaverOpen) {
+          timerScreensaverOpen = false;
+          document.getElementById('timerScreensaver').classList.add('hidden');
+          document.getElementById('timerScreensaver').classList.remove('flex');
+        }
+        if (stopwatchScreensaverOpen) {
+          stopwatchScreensaverOpen = false;
+          document.getElementById('stopwatchScreensaver').classList.add('hidden');
+          document.getElementById('stopwatchScreensaver').classList.remove('flex');
+        }
+        if (standbyScreensaverOpen) {
+          standbyScreensaverOpen = false;
+          document.getElementById('standbyScreensaver').classList.add('hidden');
+          document.getElementById('standbyScreensaver').classList.remove('flex');
+        }
+      }
+    });
+
+    /* =========================================================================
+       NAVIGATION
+       ========================================================================= */
+    function switchSection(sectionName) {
+      activeSection = sectionName;
+      const sections = ['timer', 'stopwatch', 'calculator'];
+      sections.forEach((sec) => {
+        document.getElementById(`section-${sec}`).classList.toggle('hidden', sec !== sectionName);
+        const tab = document.getElementById(`nav-${sec}`);
+        const isActive = sec === sectionName;
+        tab.classList.toggle('bg-[#151b28]', isActive);
+        tab.classList.toggle('text-white', isActive);
+        tab.classList.toggle('border', isActive);
+        tab.classList.toggle('border-sky-400/35', isActive);
+        tab.classList.toggle('text-slate-400', !isActive);
+        tab.classList.toggle('hover:text-slate-200', !isActive);
+      });
+    }
+
+    /* =========================================================================
+       TIME FORMATTING HELPERS
+       ========================================================================= */
+    function formatHMS(totalSeconds) {
+      const safe = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(safe / 3600);
+      const m = Math.floor((safe % 3600) / 60);
+      const s = safe % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatMinutesSeconds(totalSeconds) {
+      const safe = Math.max(0, Math.round(totalSeconds));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${m}m ${String(s).padStart(2, '0')}s`;
+    }
+
+    function formatStopwatchParts(ms) {
+      const safe = Math.max(0, Math.floor(ms));
+      const hours = Math.floor(safe / 3600000);
+      const mins = Math.floor((safe % 3600000) / 60000);
+      const secs = Math.floor((safe % 60000) / 1000);
+      const millis = safe % 1000;
+      return {
+        hms: `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
+        ms: `.${String(millis).padStart(3, '0')}`,
+        full: `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(millis).padStart(3, '0')}`
+      };
+    }
+
+    /* =========================================================================
+       COUNTDOWN TIMER LOGIC
+       ========================================================================= */
+    function setTimerDurationSeconds(seconds, autoStart = false) {
+      const cleanSec = Math.max(1, Math.min(86399, Math.round(seconds)));
+      timerRunning = false;
+      timerTotalMs = cleanSec * 1000;
+      timerRemainingMs = cleanSec * 1000;
+      pacingAccumulatorMs = 0;
+      updateTimerTransportUI();
+      renderTimerVisuals();
+      if (autoStart) {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      if (timerRemainingMs <= 0) {
+        timerRemainingMs = timerTotalMs > 0 ? timerTotalMs : 60 * 1000;
+        if (timerTotalMs <= 0) timerTotalMs = timerRemainingMs;
+      }
+      timerRunning = true;
+      timerLastTick = performance.now();
+      updateTimerTransportUI();
+      ensureRafLoop();
+      revealTimerScreensaverControls();
+    }
+
+    function pauseTimer() {
+      timerRunning = false;
+      updateTimerTransportUI();
+      revealTimerScreensaverControls();
+    }
+
+    function toggleTimer() {
+      if (timerRunning) pauseTimer();
+      else startTimer();
+    }
+
+    function resetTimer() {
+      timerRunning = false;
+      timerRemainingMs = timerTotalMs;
+      pacingAccumulatorMs = 0;
+      updateTimerTransportUI();
+      renderTimerVisuals();
+    }
+
+    function adjustTimerSeconds(deltaSec) {
+      const deltaMs = deltaSec * 1000;
+      timerRemainingMs = Math.max(0, timerRemainingMs + deltaMs);
+      if (timerRemainingMs > timerTotalMs) {
+        timerTotalMs = timerRemainingMs;
+      }
+      renderTimerVisuals();
+    }
+
+    function applyCustomDuration() {
+      const h = Math.max(0, Math.min(23, parseInt(document.getElementById('customHours').value, 10) || 0));
+      const m = Math.max(0, Math.min(59, parseInt(document.getElementById('customMinutes').value, 10) || 0));
+      const s = Math.max(0, Math.min(59, parseInt(document.getElementById('customSeconds').value, 10) || 0));
+      const totalSec = h * 3600 + m * 60 + s;
+      if (totalSec <= 0) {
+        showStatusBanner('Enter a duration greater than 0 seconds.');
+        return;
+      }
+      hideStatusBanner();
+      setTimerDurationSeconds(totalSec, false);
+    }
+
+    function updateTimerTransportUI() {
+      const playIcon = document.getElementById('timerPlayIcon');
+      const pauseIcon = document.getElementById('timerPauseIcon');
+      const label = document.getElementById('timerStartPauseLabel');
+      const badge = document.getElementById('timerStateBadge');
+      const ssBtn = document.getElementById('ssTimerStartPauseBtn');
+      const ssTag = document.getElementById('ssTimerStatusTag');
+      const ssDot = document.getElementById('ssTimerStatusDot');
+
+      playIcon.classList.toggle('hidden', timerRunning);
+      pauseIcon.classList.toggle('hidden', !timerRunning);
+      label.textContent = timerRunning ? 'Pause' : 'Start';
+      if (ssBtn) ssBtn.textContent = timerRunning ? 'Pause' : 'Resume';
+
+      if (timerRunning) {
+        badge.textContent = 'Running';
+        badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-emerald-400 mb-1.5';
+        if (ssTag) {
+          ssTag.textContent = 'Focus';
+          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-sky-400';
+        }
+        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      } else if (timerRemainingMs === 0 && timerTotalMs > 0) {
+        badge.textContent = 'Completed';
+        badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-amber-400 mb-1.5';
+        if (ssTag) {
+          ssTag.textContent = 'Complete';
+          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-amber-400';
+        }
+        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else if (timerRemainingMs < timerTotalMs) {
+        badge.textContent = 'Paused';
+        badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-sky-400 mb-1.5';
+        if (ssTag) {
+          ssTag.textContent = 'Paused';
+          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-amber-300';
+        }
+        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-amber-300';
+      } else {
+        badge.textContent = 'Ready';
+        badge.className = 'text-[11px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5';
+        if (ssTag) {
+          ssTag.textContent = 'Ready';
+          ssTag.className = 'text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.24em] text-slate-400';
+        }
+        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-sky-400';
+      }
+    }
+
+    function renderTimerVisuals() {
+      const secCeil = Math.ceil(timerRemainingMs / 1000);
+      const formatted = formatHMS(secCeil);
+      const sessionTitle = document.getElementById('timerLabelInput').value.trim() || 'Focused Study Block';
+
+      document.getElementById('timerDisplay').textContent = formatted;
+      document.getElementById('timerTargetCaption').textContent = `Target: ${formatMinutesSeconds(Math.round(timerTotalMs / 1000))}`;
+
+      document.getElementById('ssTimerBigClock').textContent = formatted;
+      document.getElementById('ssTimerSessionLabel').textContent = sessionTitle;
+
+      const ratio = timerTotalMs > 0 ? Math.max(0, Math.min(1, timerRemainingMs / timerTotalMs)) : 0;
+      const circle = document.getElementById('timerRingCircle');
+      const offset = RING_CIRCUMFERENCE * (1 - ratio);
+      circle.style.strokeDashoffset = offset.toFixed(2);
+
+      const isFinalStretch = timerRemainingMs > 0 && timerRemainingMs <= 60000;
+      const ssAurora = document.getElementById('ssTimerAurora');
+      const ssBar = document.getElementById('ssTimerProgressBar');
+
+      if (ratio <= 0.15 && timerTotalMs > 0) {
+        circle.setAttribute('stroke', '#f59e0b');
+      } else {
+        circle.setAttribute('stroke', '#0ea5e9');
+      }
+
+      if (isFinalStretch) {
+        ssAurora.classList.add('urgent-amber');
+        ssBar.className = 'h-full w-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400';
+      } else {
+        ssAurora.classList.remove('urgent-amber');
+        ssBar.className = 'h-full w-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400';
+      }
+
+      const scaleStr = `scaleX(${ratio.toFixed(4)})`;
+      document.getElementById('timerLinearBar').style.transform = scaleStr;
+      ssBar.style.transform = scaleStr;
+
+      const endDate = new Date(Date.now() + Math.max(0, timerRemainingMs));
+      const endTimeStr = endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const pctLeft = Math.round(ratio * 100);
+      document.getElementById('ssTimerEndsAt').textContent = timerRemainingMs > 0 ? `Ends at ${endTimeStr}` : 'Session Finished';
+      document.getElementById('ssTimerPercentLeft').textContent = `${pctLeft}% remaining`;
+
+      if (activeSection === 'timer') {
+        document.title = timerRunning
+          ? `${formatted} — ChronoLab`
+          : 'ChronoLab — Universal Exam Timer, Stopwatch & Pace Planner';
+      }
+    }
+
+    function handleTimerCompleted() {
+      timerRunning = false;
+      timerRemainingMs = 0;
+      pacingAccumulatorMs = 0;
+      updateTimerTransportUI();
+      renderTimerVisuals();
+      playCompletionChime();
+
+      if (timerScreensaverOpen) {
+        document.getElementById('ssTimerControls').style.opacity = '1';
+      }
+
+      const labelInput = document.getElementById('timerLabelInput').value.trim() || 'Focus Session';
+      const completedMinutes = Math.max(1, Math.round(timerTotalMs / 60000));
+      const now = new Date();
+      const nowStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const dateKey = now.toISOString().slice(0, 10);
+
+      sessions.unshift({
+        id: `${Date.now()}`,
+        title: labelInput,
+        minutes: completedMinutes,
+        time: nowStr,
+        dateKey
+      });
+      if (sessions.length > 40) sessions.length = 40;
+      persistSessions();
+      renderSessionLog();
+      showStatusBanner(`Completed "${labelInput}" (${completedMinutes}m).`);
+    }
+
+    /* =========================================================================
+       SAVED PRESETS & SESSION LOG RENDERING
+       ========================================================================= */
+    function renderPresets() {
+      const grid = document.getElementById('presetsGrid');
+      document.getElementById('presetCountBadge').textContent = String(presets.length);
+      grid.innerHTML = '';
+
+      presets.forEach((preset) => {
+        const card = document.createElement('div');
+        card.className = 'win-subcard rounded-xl p-3 flex flex-col justify-between gap-2 group relative';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-left w-full focus:outline-none';
+        btn.onclick = () => {
+          document.getElementById('timerLabelInput').value = preset.label;
+          setTimerDurationSeconds(preset.seconds, true);
+        };
+
+        const mins = Math.round(preset.seconds / 60);
+        btn.innerHTML = `
+          <div class="tabular-nums-mono text-sm font-extrabold text-sky-300">${mins}m</div>
+          <div class="text-xs font-semibold text-slate-200 truncate mt-0.5">${escapeHtml(preset.label)}</div>
+        `;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = 'Remove preset';
+        delBtn.className = 'self-end text-[11px] font-semibold text-slate-500 hover:text-rose-400 transition-colors';
+        delBtn.textContent = 'Remove';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          presets = presets.filter((p) => p.id !== preset.id);
+          persistPresets();
+          renderPresets();
+        };
+
+        card.appendChild(btn);
+        card.appendChild(delBtn);
+        grid.appendChild(card);
+      });
+    }
+
+    function addCustomPreset() {
+      const nameEl = document.getElementById('newPresetName');
+      const minsEl = document.getElementById('newPresetMins');
+      const name = nameEl.value.trim();
+      const mins = parseInt(minsEl.value, 10);
+
+      if (!mins || mins < 1 || mins > 720) {
+        showStatusBanner('Enter valid minutes between 1 and 720 for a preset.');
+        return;
+      }
+
+      hideStatusBanner();
+      presets.push({
+        id: `custom-${Date.now()}`,
+        label: name || `${mins}m Session`,
+        seconds: mins * 60
+      });
+      persistPresets();
+      renderPresets();
+      nameEl.value = '';
+      minsEl.value = '';
+    }
+
+    function renderSessionLog() {
+      const list = document.getElementById('sessionLogList');
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayMins = sessions
+        .filter((s) => s.dateKey === todayKey)
+        .reduce((acc, s) => acc + (Number(s.minutes) || 0), 0);
+
+      document.getElementById('todayFocusTotalBadge').textContent = `Today: ${todayMins}m`;
+
+      if (sessions.length === 0) {
+        list.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">No completed sessions recorded yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = sessions.map((s) => `
+        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#07090e] border border-white/[0.08]">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-bold text-slate-200 truncate">${escapeHtml(s.title)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(s.time)}</div>
+          </div>
+          <span class="tabular-nums-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0">
+            ${s.minutes}m
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function clearSessionLog() {
+      sessions = [];
+      persistSessions();
+      renderSessionLog();
+    }
+
+    /* =========================================================================
+       STOPWATCH & LAPS LOGIC
+       ========================================================================= */
+    function toggleStopwatch() {
+      if (swRunning) {
+        swRunning = false;
+      } else {
+        swRunning = true;
+        swLastTick = performance.now();
+        ensureRafLoop();
+      }
+      updateStopwatchButtons();
+    }
+
+    function resetStopwatch() {
+      swRunning = false;
+      swElapsedMs = 0;
+      swLaps = [];
+      updateStopwatchButtons();
+      renderStopwatchDisplay();
+      renderLapsTable();
+    }
+
+    function recordLap() {
+      if (!swRunning && swElapsedMs === 0) return;
+      const prevTotal = swLaps.length > 0 ? swLaps[0].totalMs : 0;
+      const splitMs = Math.max(0, swElapsedMs - prevTotal);
+      swLaps.unshift({
+        index: swLaps.length + 1,
+        splitMs,
+        totalMs: swElapsedMs
+      });
+      renderLapsTable();
+    }
+
+    function clearLaps() {
+      swLaps = [];
+      renderLapsTable();
+    }
+
+    function copyLapsSummary() {
+      if (swLaps.length === 0) {
+        showStatusBanner('Record at least one lap before copying.');
+        return;
+      }
+      const lines = swLaps
+        .slice()
+        .reverse()
+        .map((lap) => `Lap #${String(lap.index).padStart(2, '0')} | Split: ${formatStopwatchParts(lap.splitMs).full} | Total: ${formatStopwatchParts(lap.totalMs).full}`);
+      const text = lines.join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showStatusBanner('Copied lap splits summary to clipboard.');
+      } catch (_) {
+        showStatusBanner('Unable to copy laps in this browser context.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function updateStopwatchButtons() {
+      const btn = document.getElementById('swStartPauseBtn');
+      const lapBtn = document.getElementById('swLapBtn');
+      const ssBtn = document.getElementById('ssSwStartPauseBtn');
+      const ssTag = document.getElementById('ssSwStatusTag');
+      const ssDot = document.getElementById('ssSwStatusDot');
+
+      const labelText = swRunning ? 'Pause' : (swElapsedMs > 0 ? 'Resume' : 'Start');
+      btn.textContent = labelText;
+      lapBtn.disabled = !swRunning && swElapsedMs === 0;
+      if (ssBtn) ssBtn.textContent = labelText;
+
+      if (swRunning) {
+        if (ssTag) ssTag.textContent = 'Running';
+        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      } else if (swElapsedMs > 0) {
+        if (ssTag) ssTag.textContent = 'Paused';
+        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-amber-300';
+      } else {
+        if (ssTag) ssTag.textContent = 'Stopwatch';
+        if (ssDot) ssDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      }
+    }
+
+    function renderStopwatchDisplay() {
+      const parts = formatStopwatchParts(swElapsedMs);
+      document.getElementById('swMainDisplay').textContent = parts.hms;
+      document.getElementById('swMsDisplay').textContent = parts.ms;
+
+      const centis = String(Math.floor((Math.max(0, Math.floor(swElapsedMs)) % 1000) / 10)).padStart(2, '0');
+      document.getElementById('ssSwBigClock').textContent = parts.hms;
+      document.getElementById('ssSwCentis').textContent = `.${centis}`;
+
+      const prevTotal = swLaps.length > 0 ? swLaps[0].totalMs : 0;
+      const currentSplitMs = Math.max(0, swElapsedMs - prevTotal);
+      const splitParts = formatStopwatchParts(currentSplitMs);
+      const splitCentis = String(Math.floor((Math.max(0, Math.floor(currentSplitMs)) % 1000) / 10)).padStart(2, '0');
+
+      document.getElementById('ssSwLapNumber').textContent = `Lap ${swLaps.length + 1}`;
+      document.getElementById('ssSwCurrentSplit').textContent = `Split ${splitParts.hms}.${splitCentis}`;
+    }
+
+    function renderLapsTable() {
+      const tbody = document.getElementById('lapsTableBody');
+      const countEl = document.getElementById('swLapCount');
+      const fastEl = document.getElementById('swFastestLap');
+      const slowEl = document.getElementById('swSlowestLap');
+
+      countEl.textContent = String(swLaps.length);
+
+      if (swLaps.length === 0) {
+        fastEl.textContent = '--';
+        slowEl.textContent = '--';
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="3" class="py-10 text-center text-xs text-slate-500 font-sans">
+              Start the stopwatch and press <strong>Lap</strong> to record splits.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      let fastestIdx = -1;
+      let slowestIdx = -1;
+      if (swLaps.length >= 2) {
+        let minSplit = Infinity;
+        let maxSplit = -Infinity;
+        swLaps.forEach((lap, idx) => {
+          if (lap.splitMs < minSplit) {
+            minSplit = lap.splitMs;
+            fastestIdx = idx;
+          }
+          if (lap.splitMs > maxSplit) {
+            maxSplit = lap.splitMs;
+            slowestIdx = idx;
+          }
+        });
+        fastEl.textContent = formatStopwatchParts(minSplit).full;
+        slowEl.textContent = formatStopwatchParts(maxSplit).full;
+      } else {
+        fastEl.textContent = formatStopwatchParts(swLaps[0].splitMs).full;
+        slowEl.textContent = '--';
+      }
+
+      tbody.innerHTML = swLaps.map((lap, idx) => {
+        let rowHighlight = '';
+        let badge = '';
+        if (idx === fastestIdx) {
+          rowHighlight = 'bg-emerald-500/[0.08] text-emerald-200';
+          badge = '<span class="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-sans">Fastest</span>';
+        } else if (idx === slowestIdx) {
+          rowHighlight = 'bg-amber-500/[0.08] text-amber-200';
+          badge = '<span class="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-sans">Slowest</span>';
+        }
+
+        return `
+          <tr class="${rowHighlight}">
+            <td class="py-2.5 px-3 font-extrabold text-slate-300">#${String(lap.index).padStart(2, '0')}</td>
+            <td class="py-2.5 px-3 font-semibold">${formatStopwatchParts(lap.splitMs).full}${badge}</td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${formatStopwatchParts(lap.totalMs).full}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       UNIVERSAL EXAM QUESTION-TIME CALCULATOR
+       ========================================================================= */
+    function onExamProfileChange() {
+      const key = document.getElementById('examProfileSelect').value;
+      currentExamProfileKey = EXAM_PROFILES[key] ? key : 'universal';
+      saveString(STORAGE_KEYS.EXAM_PROFILE, currentExamProfileKey);
+      examSubjects = cloneProfileSubjects(currentExamProfileKey);
+      persistExamSubjects();
+      renderSubjectRows();
+      recalculateSubjectTimes();
+    }
+
+    function renderSubjectRows() {
+      const container = document.getElementById('subjectRowsContainer');
+      container.innerHTML = '';
+
+      examSubjects.forEach((subj, idx) => {
+        const color = subj.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length];
+        subj.color = color;
+
+        const row = document.createElement('div');
+        row.className = 'win-subcard rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-3 min-w-0';
+        left.innerHTML = `
+          <div class="w-2.5 h-11 rounded-full shrink-0" style="background-color: ${escapeHtml(color)};"></div>
+          <div class="min-w-0 flex-1">
+            <input
+              type="text"
+              value="${escapeHtml(subj.name)}"
+              aria-label="Subject name"
+              oninput="updateSubjectField(${idx}, 'name', this.value)"
+              class="w-full bg-transparent font-extrabold text-white text-sm outline-none border-b border-transparent focus:border-sky-400/50 truncate"
+            />
+            <div id="subjSummary-${idx}" class="text-xs font-semibold text-slate-400 tabular-nums-mono mt-0.5">
+              ${formatMinutesSeconds(subj.questions * subj.secPerQ)} (${subj.questions} Qs)
+            </div>
+          </div>
+        `;
+
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2.5 shrink-0';
+
+        const qWrap = document.createElement('div');
+        qWrap.innerHTML = `<label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Questions</label>`;
+        const qInput = document.createElement('input');
+        qInput.type = 'number';
+        qInput.min = '0';
+        qInput.max = '500';
+        qInput.value = String(subj.questions);
+        qInput.className = 'w-20 text-center tabular-nums-mono bg-[#07090e] border border-white/[0.12] focus:border-sky-400 rounded-xl py-2 text-sm font-extrabold text-white outline-none';
+        qInput.oninput = () => updateSubjectField(idx, 'questions', qInput.value);
+        qWrap.appendChild(qInput);
+
+        const sWrap = document.createElement('div');
+        sWrap.innerHTML = `<label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sec / Q</label>`;
+        const sInput = document.createElement('input');
+        sInput.type = 'number';
+        sInput.min = '1';
+        sInput.max = '3600';
+        sInput.value = String(subj.secPerQ);
+        sInput.className = 'w-20 text-center tabular-nums-mono bg-[#07090e] border border-white/[0.12] focus:border-sky-400 rounded-xl py-2 text-sm font-extrabold text-sky-300 outline-none';
+        sInput.oninput = () => updateSubjectField(idx, 'secPerQ', sInput.value);
+        sWrap.appendChild(sInput);
+
+        const remBtn = document.createElement('button');
+        remBtn.type = 'button';
+        remBtn.title = 'Remove subject';
+        remBtn.className = 'mt-4 px-2 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-rose-400 transition-colors';
+        remBtn.textContent = '✕';
+        remBtn.onclick = () => removeSubjectRow(idx);
+
+        right.appendChild(qWrap);
+        right.appendChild(sWrap);
+        right.appendChild(remBtn);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        container.appendChild(row);
+      });
+    }
+
+    function updateSubjectField(index, field, rawValue) {
+      if (!examSubjects[index]) return;
+      if (field === 'name') {
+        examSubjects[index].name = rawValue;
+      } else if (field === 'questions') {
+        examSubjects[index].questions = Math.max(0, Math.min(500, parseInt(rawValue, 10) || 0));
+      } else if (field === 'secPerQ') {
+        examSubjects[index].secPerQ = Math.max(1, Math.min(3600, parseInt(rawValue, 10) || 1));
+      }
+      persistExamSubjects();
+      recalculateSubjectTimes();
+    }
+
+    function addCustomSubject() {
+      const nameEl = document.getElementById('newSubjectName');
+      const qsEl = document.getElementById('newSubjectQs');
+      const secEl = document.getElementById('newSubjectSec');
+
+      const name = nameEl.value.trim() || `Subject ${examSubjects.length + 1}`;
+      const questions = Math.max(0, Math.min(500, parseInt(qsEl.value, 10) || 20));
+      const secPerQ = Math.max(1, Math.min(3600, parseInt(secEl.value, 10) || 60));
+      const color = SUBJECT_COLORS[examSubjects.length % SUBJECT_COLORS.length];
+
+      examSubjects.push({
+        id: `subj-${Date.now()}`,
+        name,
+        questions,
+        secPerQ,
+        color
+      });
+      persistExamSubjects();
+      renderSubjectRows();
+      recalculateSubjectTimes();
+
+      nameEl.value = '';
+      qsEl.value = '';
+      secEl.value = '';
+    }
+
+    function removeSubjectRow(index) {
+      if (examSubjects.length <= 1) {
+        showStatusBanner('Keep at least one subject row in the calculator.');
+        return;
+      }
+      hideStatusBanner();
+      examSubjects.splice(index, 1);
+      persistExamSubjects();
+      renderSubjectRows();
+      recalculateSubjectTimes();
+    }
+
+    function resetCalculatorToZero() {
+      examSubjects.forEach((s) => { s.questions = 0; });
+      persistExamSubjects();
+      renderSubjectRows();
+      recalculateSubjectTimes();
+    }
+
+    function getCalculatorValues() {
+      const bufferSec = document.getElementById('calcBufferToggle').checked ? 600 : 0;
+      let totalQuestions = 0;
+      let subjectsSec = 0;
+
+      const breakdown = examSubjects.map((s, idx) => {
+        const q = Math.max(0, Number(s.questions) || 0);
+        const secPerQ = Math.max(1, Number(s.secPerQ) || 1);
+        const sec = q * secPerQ;
+        totalQuestions += q;
+        subjectsSec += sec;
+        return {
+          name: s.name || `Subject ${idx + 1}`,
+          questions: q,
+          secPerQ,
+          seconds: sec,
+          color: s.color || SUBJECT_COLORS[idx % SUBJECT_COLORS.length]
+        };
+      });
+
+      return {
+        breakdown,
+        subjectsSec,
+        grandTotalSec: subjectsSec + bufferSec,
+        totalQuestions
+      };
+    }
+
+    function recalculateSubjectTimes() {
+      const v = getCalculatorValues();
+      const profileName = (EXAM_PROFILES[currentExamProfileKey] && EXAM_PROFILES[currentExamProfileKey].name) || 'Universal / Custom Exam';
+
+      document.getElementById('calcProfileBadge').textContent = profileName;
+      document.getElementById('calcTotalDuration').textContent = formatHMS(v.grandTotalSec);
+      const minsExact = (v.grandTotalSec / 60).toFixed(1);
+      document.getElementById('calcTotalMeta').textContent = `${v.totalQuestions} total questions · ${minsExact} minutes`;
+
+      const avgSec = v.totalQuestions > 0 ? Math.round(v.subjectsSec / v.totalQuestions) : 0;
+      document.getElementById('calcAvgPaceBadge').textContent = v.totalQuestions > 0 ? `Avg: ${avgSec}s / Q` : 'Avg: --s / Q';
+
+      v.breakdown.forEach((b, idx) => {
+        const el = document.getElementById(`subjSummary-${idx}`);
+        if (el) {
+          el.textContent = `${formatMinutesSeconds(b.seconds)} (${b.questions} Qs · ${b.secPerQ}s/Q)`;
+        }
+      });
+
+      const barEl = document.getElementById('calcDistributionBar');
+      const legendEl = document.getElementById('calcLegendList');
+      const denom = Math.max(1, v.subjectsSec);
+
+      barEl.innerHTML = v.breakdown.map((b) => {
+        const pct = ((b.seconds / denom) * 100).toFixed(1);
+        return `<div class="h-full transition-all duration-200" style="width: ${pct}%; background-color: ${escapeHtml(b.color)};"></div>`;
+      }).join('');
+
+      legendEl.innerHTML = v.breakdown.map((b) => `
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="flex items-center gap-2 truncate text-slate-200">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(b.color)};"></span>
+            <span class="truncate">${escapeHtml(b.name)}</span>
+          </span>
+          <span class="text-slate-300 shrink-0">${formatMinutesSeconds(b.seconds)}</span>
+        </div>
+      `).join('');
+    }
+
+    function loadCalculatedTimeIntoTimer(autoStart) {
+      const v = getCalculatorValues();
+      if (v.grandTotalSec <= 0) {
+        showStatusBanner('Set at least one question before loading into the timer.');
+        return;
+      }
+      hideStatusBanner();
+      const profileName = (EXAM_PROFILES[currentExamProfileKey] && EXAM_PROFILES[currentExamProfileKey].name) || 'Exam Block';
+      document.getElementById('timerLabelInput').value = `${profileName} (${v.totalQuestions} Qs)`;
+      setTimerDurationSeconds(v.grandTotalSec, autoStart);
+      switchSection('timer');
+    }
+
+    /* =========================================================================
+       HIGH-REFRESH-RATE ANIMATION LOOP (requestAnimationFrame)
+       ========================================================================= */
+    function tickFrame(now) {
+      let needsMoreFrames = false;
+
+      if (timerRunning) {
+        const dt = Math.max(0, now - timerLastTick);
+        timerLastTick = now;
+        timerRemainingMs = Math.max(0, timerRemainingMs - dt);
+
+        if (pacingIntervalSec > 0 && timerRemainingMs > 0) {
+          pacingAccumulatorMs += dt;
+          if (pacingAccumulatorMs >= pacingIntervalSec * 1000) {
+            pacingAccumulatorMs %= (pacingIntervalSec * 1000);
+            playSubtlePacingPulse();
+          }
+        }
+
+        renderTimerVisuals();
+
+        if (timerRemainingMs <= 0) {
+          handleTimerCompleted();
+        } else {
+          needsMoreFrames = true;
+        }
+      }
+
+      if (swRunning) {
+        const dt = Math.max(0, now - swLastTick);
+        swLastTick = now;
+        swElapsedMs += dt;
+        renderStopwatchDisplay();
+        needsMoreFrames = true;
+      }
+
+      if (standbyScreensaverOpen) {
+        updateStandbyClock();
+        needsMoreFrames = true;
+      }
+
+      if (needsMoreFrames) {
+        rafId = requestAnimationFrame(tickFrame);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function ensureRafLoop() {
+      if (!rafId) {
+        rafId = requestAnimationFrame(tickFrame);
+      }
+    }
+
+    /* =========================================================================
+       KEYBOARD SHORTCUTS
+       ========================================================================= */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (timerScreensaverOpen) {
+          closeTimerScreensaver();
+          return;
+        }
+        if (stopwatchScreensaverOpen) {
+          closeStopwatchScreensaver();
+          return;
+        }
+        if (standbyScreensaverOpen) {
+          closeStandbyScreensaver();
+          return;
+        }
+      }
+
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (stopwatchScreensaverOpen) {
+          if (swRunning) recordLap();
+          else toggleStopwatch();
+        } else if (activeSection === 'timer' || timerScreensaverOpen) {
+          toggleTimer();
+        } else if (activeSection === 'stopwatch') {
+          toggleStopwatch();
+        }
+      } else if (e.key === 'r' || e.key === 'R') {
+        if (activeSection === 'timer' && !timerScreensaverOpen) resetTimer();
+        else if (activeSection === 'stopwatch' && !stopwatchScreensaverOpen) resetStopwatch();
+      } else if (e.key === 'f' || e.key === 'F') {
+        if (timerScreensaverOpen) closeTimerScreensaver();
+        else if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
+        else if (activeSection === 'stopwatch') openStopwatchScreensaver();
+        else openTimerScreensaver();
+      } else if (e.key === 's' || e.key === 'S') {
+        if (stopwatchScreensaverOpen) closeStopwatchScreensaver();
+        else openStopwatchScreensaver();
+      } else if (e.key === '1' && !timerScreensaverOpen && !stopwatchScreensaverOpen && !standbyScreensaverOpen) {
+        switchSection('timer');
+      } else if (e.key === '2' && !timerScreensaverOpen && !stopwatchScreensaverOpen && !standbyScreensaverOpen) {
+        switchSection('stopwatch');
+      } else if (e.key === '3' && !timerScreensaverOpen && !stopwatchScreensaverOpen && !standbyScreensaverOpen) {
+        switchSection('calculator');
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       BOOT
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      const ring = document.getElementById('timerRingCircle');
+      ring.style.strokeDasharray = RING_CIRCUMFERENCE.toFixed(2);
+
+      document.getElementById('soundProfileSelect').value = soundProfile;
+      document.getElementById('soundVolumeSlider').value = String(soundVolume);
+      document.getElementById('soundVolumeLabel').textContent = `${soundVolume}%`;
+
+      document.getElementById('examProfileSelect').value = EXAM_PROFILES[currentExamProfileKey] ? currentExamProfileKey : 'universal';
+
+      updateWakeButtonUI();
+      switchSection('timer');
+      renderPresets();
+      renderSessionLog();
+      renderTimerVisuals();
+      renderStopwatchDisplay();
+      renderLapsTable();
+      renderSubjectRows();
+      recalculateSubjectTimes();
+    });
+  </script>
+</body>
+</html>
