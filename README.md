@@ -4,7 +4,7 @@
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.1.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=for-the-badge)](#run-from-source)
-[![Offline First](https://img.shields.io/badge/Runs-100%25%20On--Device-brightgreen?style=for-the-badge)](#why-chronolab)
+[![Offline First](https://img.shields.io/badge/Runs-100%25%20Offline-brightgreen?style=for-the-badge)](#why-chronolab)
 
 ---
 
