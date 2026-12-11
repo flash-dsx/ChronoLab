@@ -4,12 +4,12 @@
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.1.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=for-the-badge)](#run-from-source)
-[![Offline First](https://img.shields.io/badge/Offline-100%25%20Native-brightgreen?style=for-the-badge)](#why-chronolab)
+[![Offline First](https://img.shields.io/badge/Runs-100%25%20On--Device-brightgreen?style=for-the-badge)](#why-chronolab)
 
 ---
 
 ### 🎯 Why ChronoLab?
-Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser tabs that pull you right back into distractions. **ChronoLab** turns your monitor into a dedicated, offline focus cockpit:
+Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser tabs that pull you right back into distractions. **ChronoLab** turns your monitor into a dedicated, distraction-free focus cockpit:
 
 | Feature | What It Does | Best For |
 | :--- | :--- | :--- |
@@ -20,7 +20,25 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 | **💡 Built-In Awake Mode** | Uses native power-save blocking to keep your display awake during long study blocks without altering Windows sleep settings. | Uninterrupted reading, reference sheets, full-screen clock mode |
 | **🍅 Pomodoro Session & Auto-Repeat** | Switch between `25m` and `50m` focus blocks, pick `5m` or `10m` breaks or add custom breaks, toggle **Auto-Repeat** chaining, and track 4-block sets (`Set #1`) plus focus minutes in the **Pomodoro Cycle Log**. | Structured focus cycles, timed breaks, consistent daily study blocks |
 | **🎛️ Keycap UI & Pacing Polish** | Top-bar screen saver launchers, bold keycap-style buttons, dial tick rings, white Pacing Pulse text, cleaned-up bottom bars, and single-action **Exam Pace** timer launch. | Fast visual scanning, distraction-free study blocks, clean layout |
-| **🔒 Zero Ads & Offline-First** | Runs completely locally on your machine with zero telemetry, accounts, or internet requirement. | Airplane mode, library study, distraction-free PCs |
+| **🔒 Zero Ads & 100% On-Device** | Runs 100% on-device with zero telemetry, accounts, or internet requirement. | No Wi-Fi needed, library study, distraction-free PCs |
+
+---
+
+### 📸 Screenshots
+
+| Exam Pace Calculator | Countdown Timer |
+| :---: | :---: |
+| ![ChronoLab Exam Oriented](EXAM%20ORIANTED.png) | ![ChronoLab Timer](TIMER.png) |
+
+| Timer Screen Saver | Clock Screen Saver |
+| :---: | :---: |
+| ![ChronoLab Timer Screen Saver](TIMER%20SS.png) | ![ChronoLab Clock Screen Saver](CLOCK%20SS.png) |
+
+> **What You're Seeing in `v1.1.0`:**
+> * **Exam Pace Calculator:** Splits question counts and seconds-per-question across subjects with total duration, average pace, distribution bars, an optional 10-minute review buffer, and a single **Load & Start Timer** button.
+> * **Countdown Timer:** Shows preset and custom durations (`HR`, `MIN`, `SEC`), the **Awake** display toggle, acoustic chime and **Pacing Pulse** controls, saved timer cards, and the daily **Focus Log**.
+> * **Timer Screen Saver:** Displays the full-screen countdown view with theme cycling and quick transport controls for distraction-free desk setups.
+> * **Clock Screen Saver:** Renders the full-screen live clock view with OLED-friendly dark styling and theme options.
 
 ---
 
@@ -33,7 +51,7 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 ---
 
 ### 🛠️ Run or Build from Source (Windows, macOS, Linux)
-Built on standard web technologies and Electron—clone and run locally on any desktop OS:
+Built on standard web technologies and Electron—clone and run on any desktop OS:
 
 ```bash
 git clone https://github.com/flash-dsx/ChronoLab.git
