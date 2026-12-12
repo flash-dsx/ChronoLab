@@ -1,6 +1,6 @@
 # ChronoLab — Focus, Productivity & Study Timer for Desktop ⚡
 
-**ChronoLab** is a lightweight, zero-distraction **desktop focus timer, precision stopwatch, LED desk clock screensaver, and exam-pacing calculator** built for students, developers, and deep-work seekers. No ads, no accounts, and no subscriptions—just open and lock in.
+**ChronoLab** is a lightweight, zero-distraction **desktop focus timer, precision stopwatch, LED desk clock screensaver, built-in brown noise generator, and exam-pacing calculator** built for students, developers, and deep-work seekers. No ads, no accounts, and no subscriptions—just open and lock in.
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.2.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey?style=for-the-badge)](#run-without-installing-web-version)
@@ -14,6 +14,7 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 | Feature | What It Does | Best For |
 | :--- | :--- | :--- |
 | **⏱️ Smart Countdown Timer** | Instant one-click study presets (`15m`, `30m`, `45m`, `50m`, `1h`, `2h`) + custom durations with calm, non-harsh completion chimes. | Deep work sprints, Pomodoro blocks, timed study sessions |
+| **🌊 Built-In Brown Noise** | Smooth, low-frequency ambient brown noise synthesized directly in the app to mask background chatter without needing a browser or streaming app. | Deep concentration, blocking room noise, quiet study sessions |
 | **⏲️ Precision Stopwatch** | Clean, distraction-free elapsed time tracker for open-ended sessions. | Mock tests, coding marathons, problem-solving drills |
 | **🖥️ Full-Screen LED & Desk Clock Screensavers** | Transforms your screen into a high-contrast **LED countdown timer**, **stopwatch clock**, or **iOS-style live desk clock**. | Ambient desk setup, across-the-room visibility, aesthetic study setups |
 | **🧮 Subject Question-Time Calculator** | Instantly splits total exam duration across **Physics, Chemistry, Biology**, or custom question sets to show exact seconds per question. | Competitive exam prep, mock paper strategy, speed training |
@@ -46,7 +47,7 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 
 > **What You're Seeing in `v1.2.0`:**
 > * **Exam Pace Calculator:** Splits question counts and seconds-per-question across subjects with total duration, average pace, distribution bars, an optional 10-minute review buffer, and a single **Load & Start Timer** button.
-> * **Countdown Timer:** Shows preset and custom durations (`HR`, `MIN`, `SEC`), the **Awake** display toggle, acoustic chime and **Pacing Pulse** controls, saved timer cards, and the daily **Focus Log**.
+> * **Countdown Timer:** Shows preset and custom durations (`HR`, `MIN`, `SEC`), the **Awake** display toggle, acoustic chime, **Brown Noise**, and **Pacing Pulse** controls, saved timer cards, and the daily **Focus Log**.
 > * **Timer Screen Saver:** Displays the full-screen countdown view with theme cycling and quick transport controls for distraction-free desk setups.
 > * **Clock Screen Saver:** Renders the full-screen live clock view with OLED-friendly dark styling and theme options.
 
@@ -73,7 +74,8 @@ Don't want to install the desktop setup? You can run ChronoLab directly in any b
 Built on standard web technologies and Electron—clone and run on any desktop OS:
 
 ```bash
-git clone [https://github.com/flash-dsx/ChronoLab.git](https://github.com/flash-dsx/ChronoLab.git)
+git clone https://github.com/flash-dsx/ChronoLab.git
 cd ChronoLab
 npm install
 npm start
+```
