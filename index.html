@@ -3,6 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- ChronoLab single-window guard: only one window may run at a time -->
+  <script>
+  (function () {
+    var ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var STARTED = Date.now();
+    var HB_KEY = 'chronolab_single_instance_v2';
+    var MSG_KEY = 'chronolab_single_msg_v2';
+    var blocked = false, ch = null, hb = null, seen = {};
+    var root = document.documentElement;
+    var origVis = root.style.visibility;
+    var st = window.setTimeout.bind(window);
+    var ci = window.clearInterval.bind(window);
+    var ct = window.clearTimeout.bind(window);
+    root.style.visibility = 'hidden';
+
+    // lower (start time, id) = older window = it keeps running
+    function better(aT, aId, bT, bId) { return aT < bT || (aT === bT && aId < bId); }
+
+    try { if (window.BroadcastChannel) { ch = new BroadcastChannel('chronolab_single_instance_v2'); } } catch (e) {}
+    function send(m) {
+      m.from = ID; m.t = STARTED; m.n = Math.random().toString(36).slice(2);
+      try { if (ch) ch.postMessage(m); } catch (e) {}
+      try { localStorage.setItem(MSG_KEY, JSON.stringify(m)); } catch (e) {}
+    }
+    function onMsg(m) {
+      if (!m || m.from === ID || seen[m.n] || blocked) return;
+      seen[m.n] = 1;
+      var theyWin = better(m.t, m.from, STARTED, ID);
+      if (m.type === 'ping') {
+        if (theyWin) { block(); } else { send({ type: 'alive' }); try { window.focus(); } catch (e) {} }
+      } else if (m.type === 'alive') {
+        if (theyWin) block();
+      } else if (m.type === 'focus') {
+        try { window.focus(); } catch (e) {}
+      }
+    }
+    if (ch) ch.onmessage = function (e) { onMsg(e.data); };
+    window.addEventListener('storage', function (e) {
+      if (e.key === MSG_KEY && e.newValue) { try { onMsg(JSON.parse(e.newValue)); } catch (err) {} }
+    });
+
+    function hbRead() { try { return JSON.parse(localStorage.getItem(HB_KEY) || 'null'); } catch (e) { return null; } }
+    function hbWrite() { try { localStorage.setItem(HB_KEY, JSON.stringify({ id: ID, t: STARTED, ts: Date.now() })); } catch (e) {} }
+
+    function block() {
+      if (blocked) return;
+      blocked = true;
+      window.__chronolabDuplicate = true;
+      send({ type: 'focus' });
+      if (hb) ci(hb);
+      // stop everything this extra window was about to run
+      var hi = st(function () {}, 0);
+      for (var i = 0; i <= hi + 50; i++) { ct(i); ci(i); try { cancelAnimationFrame(i); } catch (e) {} }
+      window.setTimeout = window.setInterval = function () { return 0; };
+      window.requestAnimationFrame = function () { return 0; };
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#05070d;color:#e2e8f0;font-family:system-ui,sans-serif;text-align:center';
+      d.innerHTML = '<div><h2 style="margin:0 0 8px">ChronoLab is already open</h2><p style="margin:0;color:#94a3b8">Only one window is allowed. You can close this one.</p></div>';
+      root.appendChild(d);
+      root.style.overflow = 'hidden';
+      root.style.visibility = '';
+      try { window.close(); } catch (e) {}
+      st(function () { try { window.close(); } catch (e) {} }, 200);
+    }
+
+    // 1) instant check: a fresh heartbeat from another window
+    var ex = hbRead();
+    if (ex && ex.id !== ID && (Date.now() - ex.ts) < 3000) { block(); return; }
+
+    // 2) handshake: ask other windows if they are alive (works even when they are in the background)
+    hbWrite();
+    send({ type: 'ping' });
+    st(function () { if (!blocked) send({ type: 'ping' }); }, 120);
+    st(function () { if (!blocked) root.style.visibility = origVis; }, 320);
+
+    hb = setInterval(function () { if (!blocked) hbWrite(); }, 1000);
+    function release() {
+      var cur = hbRead();
+      if (!blocked && cur && cur.id === ID) { try { localStorage.removeItem(HB_KEY); } catch (e) {} }
+    }
+    window.addEventListener('beforeunload', release);
+    window.addEventListener('pagehide', release);
+  })();
+  </script>
   <title>ChronoLab — Universal Exam Timer, Stopwatch & Pace Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700;900&display=swap" rel="stylesheet" />
@@ -327,9 +411,113 @@
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
     }
+    /* ---- Glare removal for Timer / Stopwatch / Pomodoro savers ---- */
+    #timerSaver,
+    #stopwatchSaver,
+    #pomodoroSaver {
+      background: #000000 !important;
+    }
+    .ios-standby-layer .ios-standby-ambient {
+      display: none !important;
+      background: none !important;
+    }
+
+    /* ---- Thinner hour/minute digits in the clock screensaver ---- */
+    #standbyMainTime {
+      font-weight: 400 !important;
+    }
+    /* ---- Timer / Stopwatch / Pomodoro saver: lighter weight, balanced sizes ---- */
+    #tsReadout, #pmReadout, #swsReadout, #swsMs {
+      font-weight: 400 !important;
+      letter-spacing: -0.02em;
+    }
+    #tsReadout  { font-size: clamp(2.75rem, 10vw, 8rem) !important; }
+    #pmReadout  { font-size: clamp(2.75rem, 10vw, 8rem) !important; }
+    #swsReadout { font-size: clamp(2.5rem, 9vw, 7rem) !important; }
+    #swsMs      { font-size: clamp(1.2rem, 3.5vw, 2.75rem) !important; }
+    #tsLabel, #pmLabel, #swsStatus { font-weight: 700 !important; }
+    #tsStatus, #pmStatus, #swsLap { font-weight: 700 !important; }
+    /* ---- ChronoLab entry animation (~1.9s) ---- */
+    #introSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      background: #07090e;
+      cursor: default;
+      animation: introExit 480ms cubic-bezier(0.4, 0, 0.2, 1) 1450ms forwards;
+    }
+    #introSplash .intro-ring { width: 118px; height: 118px; overflow: visible; }
+    #introSplash .intro-track { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 2; }
+    #introSplash .intro-arc {
+      fill: none;
+      stroke: #38bdf8;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 289;
+      stroke-dashoffset: 289;
+      transform: rotate(-90deg);
+      transform-origin: 60px 60px;
+      animation: introDraw 950ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards;
+    }
+    #introSplash .intro-hand {
+      transform-origin: 60px 60px;
+      animation: introSweep 950ms cubic-bezier(0.65, 0, 0.35, 1) 150ms both;
+    }
+    #introSplash .intro-hand line { stroke: #34d399; stroke-width: 3; stroke-linecap: round; }
+    #introSplash .intro-dot { fill: #ffffff; opacity: 0; animation: introFade 300ms ease 900ms forwards; }
+    #introSplash .intro-word {
+      font-family: var(--app-font);
+      font-weight: 700;
+      font-size: 1.75rem;
+      color: #f8fafc;
+      letter-spacing: 0.5em;
+      text-indent: 0.5em;
+      opacity: 0;
+      animation: introWord 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 550ms forwards;
+    }
+    @keyframes introDraw  { to { stroke-dashoffset: 0; } }
+    @keyframes introSweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes introFade  { to { opacity: 1; } }
+    @keyframes introWord {
+      from { opacity: 0; letter-spacing: 0.5em; text-indent: 0.5em; transform: translateY(8px); }
+      to   { opacity: 1; letter-spacing: 0.18em; text-indent: 0.18em; transform: translateY(0); }
+    }
+    @keyframes introExit {
+      to { opacity: 0; transform: scale(1.04); visibility: hidden; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #introSplash { animation-duration: 1ms; animation-delay: 400ms; }
+      #introSplash .intro-arc, #introSplash .intro-hand, #introSplash .intro-word { animation-duration: 1ms; animation-delay: 0ms; }
+      #introSplash .intro-arc { stroke-dashoffset: 0; }
+      #introSplash .intro-word { opacity: 1; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-100">
+
+  <!-- ChronoLab entry animation -->
+  <div id="introSplash" aria-hidden="true">
+    <svg class="intro-ring" viewBox="0 0 120 120">
+      <circle class="intro-track" cx="60" cy="60" r="46" />
+      <circle class="intro-arc" cx="60" cy="60" r="46" />
+      <g class="intro-hand"><line x1="60" y1="60" x2="60" y2="18" /></g>
+      <circle class="intro-dot" cx="60" cy="60" r="4.5" />
+    </svg>
+    <div class="intro-word">ChronoLab</div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('introSplash');
+      function done() { if (el && el.parentNode) { el.parentNode.removeChild(el); } el = null; }
+      el.addEventListener('animationend', function (e) { if (e.target === el) done(); });
+      setTimeout(done, 2300);
+    })();
+  </script>
 
   <!-- Non-Sticky Compact Windows 11 Title & Navigation Bar -->
   <header id="appHeader" class="border-b border-white/[0.10] bg-[#0a0d14]">
@@ -347,7 +535,7 @@
             <div class="flex items-center gap-2">
               <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">ChronoLab</span>
               <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                v1.1.0
+                v1.2.0
               </span>
             </div>
           </div>

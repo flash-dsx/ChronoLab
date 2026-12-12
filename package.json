@@ -1,7 +1,7 @@
 {
   "name": "chronolab",
   "productName": "ChronoLab",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Universal Exam Timer, Stopwatch & StandBy Screensaver for Windows",
   "main": "main.js",
   "scripts": {
