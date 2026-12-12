@@ -71,11 +71,12 @@ Don't want to install the desktop setup? You can run ChronoLab directly in any b
 ---
 
 ### 🛠️ Run or Build from Source (Windows, macOS, Linux)
-Built on standard web technologies and Electron—clone and run on any desktop OS:
+Built with web technologies and Electron—you can run or build ChronoLab from source on Windows, macOS, or Linux (**note:** the pre-built `.exe` installer is for Windows only).
+
+Requires **[Node.js (LTS)](https://nodejs.org/)**. Run in Terminal / PowerShell:
 
 ```bash
-git clone https://github.com/flash-dsx/ChronoLab.git
+git clone [https://github.com/flash-dsx/ChronoLab.git](https://github.com/flash-dsx/ChronoLab.git)
 cd ChronoLab
 npm install
 npm start
-```
