@@ -71,12 +71,21 @@ Don't want to install the desktop setup? You can run ChronoLab directly in any b
 ---
 
 ### 🛠️ Run or Build from Source (Windows, macOS, Linux)
-Built with web technologies and Electron—you can run or build ChronoLab from source on Windows, macOS, or Linux (**note:** the pre-built `.exe` installer is for Windows only).
+Built with web technologies and Electron—you can run or build ChronoLab from source on Windows, macOS, or Linux.
+### 🍎 macOS & 🐧 Linux Guide
 
-Requires **[Node.js (LTS)](https://nodejs.org/)**. Run in Terminal / PowerShell:
+> **Note:** The pre build `.exe` installer on the Releases page works on **Windows only**. If you are on **macOS** or **Linux**, use one of the methods below.
 
-```bash
-git clone [https://github.com/flash-dsx/ChronoLab.git](https://github.com/flash-dsx/ChronoLab.git)
-cd ChronoLab
-npm install
-npm start
+#### 1. Open in Browser (Easiest — No Installation)
+1. Click **Code → Download ZIP** at the top of this page and extract the folder.
+2. Double-click **`index.html`** to open ChronoLab directly in **Safari**, **Chrome**, **Edge**, or **Firefox**.
+
+#### 2. Run as a Desktop App
+Requires **[Node.js (LTS)](https://nodejs.org/)** installed on your device.
+1. Download and extract the ZIP from **Code → Download ZIP** (or clone the repository).
+2. Open **Terminal** inside the extracted **`ChronoLab`** folder:
+   * **macOS:** Right-click the `ChronoLab` folder → **New Terminal at Folder**.
+   * **Linux:** Right-click inside the `ChronoLab` folder → **Open in Terminal**.
+3. Run:
+   ```bash
+   npm install && npm start
