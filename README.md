@@ -2,9 +2,9 @@
 
 **ChronoLab** is a lightweight, zero-distraction **desktop focus timer, precision stopwatch, LED desk clock screensaver, and exam-pacing calculator** built for students, developers, and deep-work seekers. No ads, no accounts, and no subscriptions—just open and lock in.
 
-[![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.1.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=for-the-badge)](#run-from-source)
-[![Offline First](https://img.shields.io/badge/Runs-100%25%20Offline-brightgreen?style=for-the-badge)](#why-chronolab)
+[![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.2.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey?style=for-the-badge)](#run-without-installing-web-version)
+[![Offline First](https://img.shields.io/badge/Runs-100%25%20On--Device-brightgreen?style=for-the-badge)](#why-chronolab)
 
 ---
 
@@ -24,6 +24,16 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 
 ---
 
+### ✨ What's New in `v1.2.0`
+* **Entry animation:** A short, minimal intro plays smoothly when the app opens.
+* **Cleaner screensavers:** Removed the glow effect from the Timer, Stopwatch, and Pomodoro screensavers for a sharper look.
+* **Balanced digits:** Refined digit sizing across all screensavers, aligning the Pomodoro timer size with the standard Timer.
+* **Single-window focus:** ChronoLab now opens only one window at a time—launching it again brings the open window to the front.
+
+**Full Changelog:** `v1.1.0...v1.2.0`
+
+---
+
 ### 📸 Screenshots
 
 | Exam Pace Calculator | Countdown Timer |
@@ -34,7 +44,7 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 | :---: | :---: |
 | ![ChronoLab Timer Screen Saver](TIMER%20SS.png) | ![ChronoLab Clock Screen Saver](CLOCK%20SS.png) |
 
-> **What You're Seeing in `v1.1.0`:**
+> **What You're Seeing in `v1.2.0`:**
 > * **Exam Pace Calculator:** Splits question counts and seconds-per-question across subjects with total duration, average pace, distribution bars, an optional 10-minute review buffer, and a single **Load & Start Timer** button.
 > * **Countdown Timer:** Shows preset and custom durations (`HR`, `MIN`, `SEC`), the **Awake** display toggle, acoustic chime and **Pacing Pulse** controls, saved timer cards, and the daily **Focus Log**.
 > * **Timer Screen Saver:** Displays the full-screen countdown view with theme cycling and quick transport controls for distraction-free desk setups.
@@ -42,9 +52,18 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 
 ---
 
+### 🌐 Run Without Installing (Web Version)
+Don't want to install the desktop setup? You can run ChronoLab directly in any browser:
+1. Download or open **`index.html`** from this repository.
+2. Double-click **`index.html`** to launch the web version locally in Chrome, Edge, Firefox, or Safari—zero installation required.
+
+*(Note: Native desktop features like system-level **Awake Mode** and single-window focus require the desktop installer.)*
+
+---
+
 ### 📥 Download & Install (Windows 10 / 11)
 1. Open the **[ChronoLab Latest Release](https://github.com/flash-dsx/ChronoLab/releases/latest)** page.
-2. Under **Assets**, download **`ChronoLab Setup 1.1.0.exe`**.
+2. Under **Assets**, download **`ChronoLab Setup 1.2.0.exe`**.
 3. Run the installer *(if Windows SmartScreen shows a prompt, click **More info → Run anyway**)*.
 4. Launch **ChronoLab** from your Desktop or Start Menu.
 
@@ -54,8 +73,7 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 Built on standard web technologies and Electron—clone and run on any desktop OS:
 
 ```bash
-git clone https://github.com/flash-dsx/ChronoLab.git
+git clone [https://github.com/flash-dsx/ChronoLab.git](https://github.com/flash-dsx/ChronoLab.git)
 cd ChronoLab
 npm install
 npm start
-```
