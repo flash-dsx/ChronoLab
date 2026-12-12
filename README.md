@@ -53,12 +53,12 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 
 ---
 
-### 🌐 Run Without Installing (Web Version)
-Don't want to install the desktop setup? You can run ChronoLab directly in any browser:
-1. Download or open **`index.html`** from this repository.
-2. Double-click **`index.html`** to launch the web version locally in Chrome, Edge, Firefox, or Safari—zero installation required.
+### 🌐 Run Without Installing (Web Version — Windows, macOS, Linux)
+Want to use ChronoLab immediately without installing Node.js or running an installer?
+1. Click **Code → Download ZIP** at the top of this repository and extract the folder.
+2. Double-click **`index.html`** to launch ChronoLab directly in Chrome, Edge, Safari, or Firefox.
 
-*(Note: Native desktop features like system-level **Awake Mode** and single-window focus require the desktop installer.)*
+> **Tip:** To unlock native desktop features like single-window focus and system-level Awake Mode, you must download and run ChronoLab as an Electron desktop app using the **Download Instructions** mentioned below.
 
 ---
 
@@ -70,17 +70,10 @@ Don't want to install the desktop setup? You can run ChronoLab directly in any b
 
 ---
 
-### 🛠️ Run or Build from Source (Windows, macOS, Linux)
-Built with web technologies and Electron—you can run or build ChronoLab from source on Windows, macOS, or Linux.
-### 🍎 macOS & 🐧 Linux Guide
+### 📥 Download & Install (MacOS / Linux)
 
-> **Note:** The pre build `.exe` installer on the Releases page works on **Windows only**. If you are on **macOS** or **Linux**, use one of the methods below.
+> **Note:** The pre build `.exe` installer on the Releases page works on **Windows only**. If you are on **macOS** or **Linux**, use this method below.
 
-#### 1. Open in Browser (Easiest — No Installation)
-1. Click **Code → Download ZIP** at the top of this page and extract the folder.
-2. Double-click **`index.html`** to open ChronoLab directly in **Safari**, **Chrome**, **Edge**, or **Firefox**.
-
-#### 2. Run as a Desktop App
 Requires **[Node.js (LTS)](https://nodejs.org/)** installed on your device.
 1. Download and extract the ZIP from **Code → Download ZIP** (or clone the repository).
 2. Open **Terminal** inside the extracted **`ChronoLab`** folder:
