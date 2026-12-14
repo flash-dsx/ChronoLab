@@ -12,24 +12,18 @@ ChronoLab keeps release verification simple: published Windows installers receiv
 
 ## v1.2.0 scan results
 
-**File:** `ChronoLab.Setup.1.2.0.exe`  
+**Installer:** `ChronoLab.Setup.1.2.0.exe`  
 **Scan date:** 14 December 2026
 
-<details>
-<summary><strong>VirusTotal results</strong></summary>
-
-| Result | Count |
+| VirusTotal result | Count |
 |---|---:|
 | Malicious detections | **0** |
 | Suspicious detections | **0** |
 | Undetected | 64 |
 
-</details>
+The analysis completed successfully. These are the recorded findings for this installer at the time of the scan.
 
-The analysis completed successfully. The results above are the recorded findings for this installer at the time of the scan.
-
-- [View the GitHub Actions scan](https://github.com/flash-dsx/ChronoLab/actions/runs/49389914096)
-- [View the scan report artifact](https://github.com/flash-dsx/ChronoLab/actions/runs/49389914096/artifacts/16808562269)
+[View the successful GitHub Actions scan](https://github.com/flash-dsx/ChronoLab/actions/runs/49389914096)
 
 ## Release checksum
 
@@ -63,7 +57,7 @@ The [SHA256SUMS.txt manifest](https://github.com/flash-dsx/ChronoLab/releases/do
 
 `.github/workflows/virustotal-release-scan.yml` automatically submits the first matching Windows `.exe` installer for analysis when a release is published. It also supports manual scans of an existing release.
 
-The workflow retrieves the analysis report and stores it as a GitHub Actions artifact for 90 days. It marks the workflow as unsuccessful if VirusTotal reports a malicious detection. The scan runs after release publication.
+The workflow retrieves the analysis report and creates a concise GitHub Actions summary artifact, retained for 90 days. It marks the workflow as unsuccessful if VirusTotal reports a malicious detection. The scan runs after release publication.
 
 The API key is stored in the GitHub Actions repository secret `VIRUSTOTAL_API_KEY`, not in the source code. The public release installer is submitted to VirusTotal under that service's terms.
 
