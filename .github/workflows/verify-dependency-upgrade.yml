@@ -1,0 +1,59 @@
+name: Verify dependency upgrade
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Regenerate lockfile
+        run: npm install --package-lock-only
+
+      - name: Install from lockfile
+        run: npm ci
+
+      - name: Run dependency security audit
+        shell: pwsh
+        run: |
+          npm audit --json | Out-File -Encoding utf8 audit.json
+          node -e "const a=require('./audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log('npm audit:', JSON.stringify(v));"
+
+      - name: Build Windows installer
+        run: npm run dist -- --publish never
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronolab-windows-upgrade-test
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Commit regenerated lockfile
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: regenerate npm lockfile"
+            git push
+          }
