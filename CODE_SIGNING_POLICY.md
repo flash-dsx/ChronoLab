@@ -2,7 +2,7 @@
 
 ## Status
 
-**An application has been submitted and is awaiting a decision from the SignPath Foundation.** Code signing is not yet configured or active, and ChronoLab is not currently code-signed. This policy is not evidence that any published installer already has a digital signature. See [SECURITY-VERIFICATION.md](SECURITY-VERIFICATION.md) for the current verification status.
+**An application has been submitted and is awaiting a decision from the SignPath Foundation.** Code signing is not yet configured or active, and ChronoLab is not currently code-signed. See [SECURITY-VERIFICATION.md](SECURITY-VERIFICATION.md) for the current verification status.
 
 If accepted, the intended arrangement is:
 
@@ -27,7 +27,7 @@ ChronoLab is currently maintained by one repository owner:
 - **Reviewer:** [flash-dsx](https://github.com/flash-dsx), reviews external contributor pull requests before merge.
 - **Signing approver:** [flash-dsx](https://github.com/flash-dsx), explicitly approves each signing request.
 
-If additional maintainers join, role assignments and approval responsibilities must be updated to provide appropriate independent review. All team members must enable multi-factor authentication on GitHub and SignPath.
+If additional maintainers join, role assignments and approval responsibilities will be updated to provide appropriate independent review. Team members should enable multi-factor authentication on GitHub and SignPath.
 
 ## Privacy
 
@@ -39,6 +39,6 @@ Third-party components and services retain their own privacy policies and terms.
 
 - Every release signing request requires manual approval.
 - Build provenance must be verifiable from the repository and its GitHub Actions workflow.
-- Never store signing private keys, API tokens, or credentials in this repository.
-- A valid signature confirms publisher identity and file integrity since signing; it does not prove that software is free of malware or defects.
-- Until SignPath approves the project and an artifact is successfully signed and verified, releases must be described as **unsigned**.
+- Signing private keys, API tokens, and credentials are kept outside the source repository.
+- A valid signature identifies the publisher and helps verify that a file has not changed since signing. It complements the project's checksum and antivirus verification.
+- Until SignPath approves the project and an artifact is successfully signed and verified, releases are described as **unsigned**.
