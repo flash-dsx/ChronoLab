@@ -25,7 +25,7 @@ jobs:
           TAG="${{ github.event.release.tag_name || inputs.release_tag }}"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           mkdir -p release-assets
-          gh release download "$TAG" --pattern "*.exe" --dir release-assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.exe" --dir release-assets
           FILE="$(find release-assets -maxdepth 1 -type f -name '*.exe' -print -quit)"
           test -n "$FILE" || { echo "No .exe installer found for $TAG"; exit 1; }
           echo "SCAN_FILE=$FILE" >> "$GITHUB_ENV"
