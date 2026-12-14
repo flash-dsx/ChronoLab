@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest an improvement to ChronoLab.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ChronoLab aims to stay lightweight and distraction-free. Please explain the problem your idea would solve.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation or limitation you have encountered.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Describe your proposed solution
+      description: Explain how you imagine the feature working.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Have you considered any other approaches?
+    validations:
+      required: false
+  - type: dropdown
+    id: optional
+    attributes:
+      label: Should this be optional?
+      description: Would you prefer this feature to be configurable?
+      options:
+        - "Yes"
+        - "No"
+        - "Either is fine"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Add mockups, examples, or other details if useful.
+    validations:
+      required: false
