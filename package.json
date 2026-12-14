@@ -2,7 +2,7 @@
   "name": "chronolab",
   "productName": "ChronoLab",
   "version": "1.2.0",
-  "description": "Universal Exam Timer, Stopwatch & StandBy Screensaver for Windows",
+  "description": "Focus timer, stopwatch, Pomodoro, screensavers, and exam-pacing calculator",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
