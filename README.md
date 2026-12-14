@@ -66,17 +66,10 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 ---
 
 ### 📥 Download & Install (Windows 10 / 11)
-
-ChronoLab's desktop installer is available for **Windows 10 and Windows 11**.
-
 1. Open the **[ChronoLab Latest Release](https://github.com/flash-dsx/ChronoLab/releases/latest)** page.
-2. Scroll to **Assets** and download **`ChronoLab Setup 1.2.0.exe`**. Choose the `.exe` installer—not **Source code (zip)**.
-3. When the download finishes, open your **Downloads** folder and double-click `ChronoLab Setup 1.2.0.exe`.
-4. Follow the setup prompts to install ChronoLab. Once installation is complete, open it from the **Start Menu** or the **Desktop shortcut**.
-5. If you would like to verify the download, compare the installer's SHA-256 hash with the `SHA256SUMS.txt` file attached to the same release. The [Security Verification guide](SECURITY-VERIFICATION.md) explains how.
-
-**Windows SmartScreen:** Windows may show a notice because the current installer is not yet code-signed. SignPath Foundation approval is pending. You can review the release and checksum information above; signing updates will be reflected in the [Code Signing Policy](CODE_SIGNING_POLICY.md).
-
+2. Under **Assets**, download **`ChronoLab Setup 1.2.0.exe`**.
+3. Run the installer *(if Windows SmartScreen shows a prompt, click **More info → Run anyway**)*.
+4. Launch **ChronoLab** from your Desktop or Start Menu.
 ---
 
 ### 📥 Download & Install (MacOS / Linux)
