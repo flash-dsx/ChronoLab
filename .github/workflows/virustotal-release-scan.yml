@@ -1,0 +1,87 @@
+name: VirusTotal release scan
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag to scan (for example v1.2.0)"
+        required: true
+        default: "v1.2.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.release_tag }}"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir -p release-assets
+          gh release download "$TAG" --pattern "*.exe" --dir release-assets
+          FILE="$(find release-assets -maxdepth 1 -type f -name '*.exe' -print -quit)"
+          test -n "$FILE" || { echo "No .exe installer found for $TAG"; exit 1; }
+          echo "SCAN_FILE=$FILE" >> "$GITHUB_ENV"
+          echo "Installer: $FILE"
+          sha256sum "$FILE" | tee SHA256.txt
+
+      - name: Submit installer to VirusTotal
+        id: submit
+        env:
+          VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          test -n "$VT_API_KEY" || { echo "Missing VIRUSTOTAL_API_KEY repository secret."; exit 1; }
+          UPLOAD_URL="$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r '.data')"
+          test -n "$UPLOAD_URL" && test "$UPLOAD_URL" != "null"
+          RESPONSE="$(curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$SCAN_FILE" "$UPLOAD_URL")"
+          ANALYSIS_ID="$(printf '%s' "$RESPONSE" | jq -r '.data.id')"
+          test -n "$ANALYSIS_ID" && test "$ANALYSIS_ID" != "null"
+          echo "analysis_id=$ANALYSIS_ID" >> "$GITHUB_OUTPUT"
+          echo "Submitted $SCAN_FILE to VirusTotal."
+
+      - name: Wait for analysis and retrieve report
+        env:
+          VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          ANALYSIS_ID: ${{ steps.submit.outputs.analysis_id }}
+        run: |
+          for attempt in $(seq 1 24); do
+            RESPONSE="$(curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/analyses/$ANALYSIS_ID")"
+            STATUS="$(printf '%s' "$RESPONSE" | jq -r '.data.attributes.status')"
+            echo "VirusTotal analysis status: $STATUS (check $attempt/24)"
+            if [ "$STATUS" = "completed" ]; then
+              printf '%s' "$RESPONSE" > virustotal-analysis.json
+              break
+            fi
+            sleep 30
+          done
+          test -s virustotal-analysis.json || { echo "Timed out waiting for VirusTotal analysis."; exit 1; }
+          HASH="$(awk '{print $1}' SHA256.txt)"
+          curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/files/$HASH" > virustotal-file-report.json
+          jq '.data.attributes.last_analysis_stats' virustotal-file-report.json
+          jq -r '"SHA-256: " + .data.attributes.sha256 + "\nLast analysis date (Unix): " + (.data.attributes.last_analysis_date|tostring) + "\nDetection stats: " + (.data.attributes.last_analysis_stats|tostring)' virustotal-file-report.json > VIRUSTOTAL-RESULT.txt
+          cat VIRUSTOTAL-RESULT.txt
+          MALICIOUS="$(jq -r '.data.attributes.last_analysis_stats.malicious // 0' virustotal-file-report.json)"
+          if [ "$MALICIOUS" -gt 0 ]; then
+            echo "::error::$MALICIOUS VirusTotal engine(s) flagged this file. Investigate before describing this release as clean."
+            exit 1
+          fi
+
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virustotal-${{ github.event.release.tag_name || inputs.release_tag }}
+          path: |
+            SHA256.txt
+            virustotal-analysis.json
+            virustotal-file-report.json
+            VIRUSTOTAL-RESULT.txt
+          if-no-files-found: ignore
+          retention-days: 90
