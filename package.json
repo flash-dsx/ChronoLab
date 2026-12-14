@@ -32,7 +32,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "ChronoLab",
       "runAfterFinish": true
-    }
+    },
+    "artifactName": "${productName}.Setup.${version}.${ext}"
   },
   "devDependencies": {
     "electron": "^45.7.0",
