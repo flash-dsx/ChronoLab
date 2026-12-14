@@ -1,12 +1,12 @@
 # ChronoLab Security & Release Verification
 
-ChronoLab uses automated release checks to help users verify downloaded installers and review malware-screening results. This page summarises the checks currently in place and the verified results for v1.2.0.
+ChronoLab includes automated release checks that make verification straightforward. This page summarises the checks in place and the recorded results for v1.2.0.
 
 ## Security status
 
 | Area | Current status |
 |---|---|
-| SHA-256 checksums | Automated generation is enabled for releases. |
+| SHA-256 checksums | Automatically generated for releases. |
 | Antivirus screening | Automated VirusTotal analysis is enabled for Windows `.exe` installers. |
 | Code signing | Application submitted to the SignPath Foundation's free open-source programme; approval is pending. |
 
@@ -19,7 +19,7 @@ The Windows installer, `ChronoLab.Setup.1.2.0.exe`, was analysed by VirusTotal o
 - **Undetected:** 64
 - **Other engine results:** 2 timed out, 1 failed, and 6 did not support the file type.
 
-The scan completed successfully. These results reflect the engines' findings at the time of analysis; they are not a guarantee of future or absolute safety. The scan covered the Windows `.exe` installer only.
+The analysis completed successfully. These are the recorded results for this installer at the time of the scan. The scan covered the Windows `.exe` installer.
 
 | Verification | Result | Record |
 |---|---|---|
@@ -38,9 +38,9 @@ The scan completed successfully. These results reflect the engines' findings at 
 
 ## Verify your download
 
-You can compare the installer with the checksum published alongside the same release.
+The release includes a checksum manifest so you can confirm that your installer matches the official published file.
 
-1. Download the installer and `SHA256SUMS.txt` from the [official ChronoLab release](https://github.com/flash-dsx/ChronoLab/releases).
+1. Download the installer and `SHA256SUMS.txt` from the [ChronoLab releases page](https://github.com/flash-dsx/ChronoLab/releases).
 2. Open PowerShell in the folder containing the installer.
 3. Run:
 
@@ -48,9 +48,9 @@ You can compare the installer with the checksum published alongside the same rel
    Get-FileHash ".\ChronoLab.Setup.1.2.0.exe" -Algorithm SHA256
    ```
 
-4. Compare the displayed SHA-256 value with the value for that file in the release's checksum manifest. They should match exactly.
+4. Compare the displayed SHA-256 value with the entry for that file in the release's checksum manifest. The values should match exactly.
 
-A matching checksum confirms that the downloaded file matches the published file. It is an integrity check and is separate from antivirus analysis.
+A matching checksum confirms that the downloaded file matches the published release file.
 
 ## How automated release checks work
 
@@ -68,17 +68,17 @@ The workflow `.github/workflows/virustotal-release-scan.yml`:
 4. Saves the report and summary as a GitHub Actions artifact for 90 days.
 5. Marks the workflow as failed if VirusTotal reports one or more malicious detections.
 
-The workflow currently checks the first matching `.exe` installer, not every release asset. It runs automatically for newly published releases and can be run manually for an existing release. Since the scan runs after publication, a failed workflow does not automatically unpublish or block an already published release; review its result before distributing the installer.
+The workflow currently checks the first matching `.exe` installer, rather than every release asset. It runs automatically for newly published releases and can also be run manually for an existing release. The scan runs after publication; its result is available in GitHub Actions for the maintainer to review.
 
-The VirusTotal API key is stored as the GitHub Actions repository secret `VIRUSTOTAL_API_KEY`; it is not included in the repository files. Submissions are shared under VirusTotal's service and data-handling terms. Only submit public release files unless you have reviewed and accepted those terms for other files. API usage must also comply with VirusTotal's current plan and terms.
+The VirusTotal API key is stored as the GitHub Actions repository secret `VIRUSTOTAL_API_KEY` and is not included in repository files. This workflow submits the public release installer to VirusTotal, where submissions are shared according to the service's terms. API usage follows the applicable VirusTotal plan and terms.
 
 ## Code signing
 
 ChronoLab has been submitted to the SignPath Foundation's free open-source signing programme. The application is awaiting a decision, so code signing is **not active yet** and the v1.2.0 installer is unsigned.
 
-If the application is accepted, signing will be configured using the project-specific instructions and credentials provided by SignPath, then tested before being described as enabled. The project's intended signing roles and safeguards are documented in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+If the application is accepted, signing will be configured using the project-specific instructions and credentials provided by SignPath, then tested before being described as enabled. The project's signing roles and safeguards are documented in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
-A valid code signature helps identify the publisher and detect changes to a signed file. It complements checksum and antivirus checks; it does not replace them.
+A valid code signature helps identify the publisher and verify that a signed file has not changed since signing. It works alongside checksum and antivirus verification.
 
 ## Related links
 
