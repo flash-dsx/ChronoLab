@@ -5,6 +5,9 @@
 [![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.2.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey?style=for-the-badge)](#run-without-installing-web-version)
 [![Offline First](https://img.shields.io/badge/Runs-100%25%20On--Device-brightgreen?style=for-the-badge)](#why-chronolab)
+[![Security](https://img.shields.io/badge/Security-Verification%20Process-informational?style=for-the-badge)](SECURITY-VERIFICATION.md)
+
+**Code signing policy:** See [ChronoLab Code Signing Policy](CODE_SIGNING_POLICY.md) (signing is pending external approval).
 
 ---
 
