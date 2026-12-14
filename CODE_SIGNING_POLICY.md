@@ -2,7 +2,7 @@
 
 ## Status
 
-**Code signing is planned and pending acceptance by the SignPath Foundation.** ChronoLab is not currently code-signed. This policy is not evidence that any published installer already has a digital signature.
+**An application has been submitted and is awaiting a decision from the SignPath Foundation.** Code signing is not yet configured or active, and ChronoLab is not currently code-signed. This policy is not evidence that any published installer already has a digital signature. See [SECURITY-VERIFICATION.md](SECURITY-VERIFICATION.md) for the current verification status.
 
 If accepted, the intended arrangement is:
 
