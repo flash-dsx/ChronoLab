@@ -29,4 +29,10 @@ jobs:
         run: npm ci
 
       - name: Build Windows installer
-        run: npm run dist
+        run: npm run dist -- --publish never
+
+      - name: Summarise dependency audit
+        shell: pwsh
+        run: |
+          npm audit --json | Out-File -Encoding utf8 npm-audit.json
+          node -e 'const a=require("./npm-audit.json"); console.log("Audit totals:", JSON.stringify(a.metadata.vulnerabilities)); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,via:v.via.map(x=>typeof x === "string" ? x : x.title),range:v.range,fixAvailable:v.fixAvailable}));'
