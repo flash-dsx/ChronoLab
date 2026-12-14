@@ -27,6 +27,6 @@ Include, where possible:
 
 Please allow time for the maintainer to investigate and coordinate a fix before sharing details publicly. Do not include passwords, tokens, or other secrets in a report.
 
-## Scope
+## Additional security information\n\nSee [SECURITY-VERIFICATION.md](SECURITY-VERIFICATION.md) for the current antivirus scan, checksum, and code-signing status.\n\n## Scope
 
 Reports involving ChronoLab code, its packaged application, or its project-controlled distribution are relevant. This policy does not promise a particular response time or bug-bounty reward.
