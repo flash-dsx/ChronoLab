@@ -64,12 +64,21 @@ jobs:
           test -s virustotal-analysis.json || { echo "Timed out waiting for VirusTotal analysis."; exit 1; }
           HASH="$(awk '{print $1}' SHA256.txt)"
           curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/files/$HASH" > virustotal-file-report.json
-          jq '.data.attributes.last_analysis_stats' virustotal-file-report.json
-          jq -r '"SHA-256: " + .data.attributes.sha256 + "\nLast analysis date (Unix): " + (.data.attributes.last_analysis_date|tostring) + "\nDetection stats: " + (.data.attributes.last_analysis_stats|tostring)' virustotal-file-report.json > VIRUSTOTAL-RESULT.txt
-          cat VIRUSTOTAL-RESULT.txt
           MALICIOUS="$(jq -r '.data.attributes.last_analysis_stats.malicious // 0' virustotal-file-report.json)"
+          SUSPICIOUS="$(jq -r '.data.attributes.last_analysis_stats.suspicious // 0' virustotal-file-report.json)"
+          UNDETECTED="$(jq -r '.data.attributes.last_analysis_stats.undetected // 0' virustotal-file-report.json)"
+          ANALYSIS_DATE="$(jq -r '.data.attributes.last_analysis_date // 0' virustotal-file-report.json)"
+          {
+            echo "ChronoLab VirusTotal Scan"
+            echo "SHA-256: $HASH"
+            echo "Analysis date (Unix): $ANALYSIS_DATE"
+            echo "Malicious detections: $MALICIOUS"
+            echo "Suspicious detections: $SUSPICIOUS"
+            echo "Undetected: $UNDETECTED"
+          } > VIRUSTOTAL-RESULT.txt
+          cat VIRUSTOTAL-RESULT.txt
           if [ "$MALICIOUS" -gt 0 ]; then
-            echo "::error::$MALICIOUS VirusTotal engine(s) flagged this file. Investigate before describing this release as clean."
+            echo "::error::$MALICIOUS VirusTotal engine(s) reported a malicious detection."
             exit 1
           fi
 
