@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "package.json"
+      - ".github/workflows/verify-dependency-upgrade.yml"
   workflow_dispatch:
 
 permissions:
@@ -33,7 +34,7 @@ jobs:
         shell: pwsh
         run: |
           npm audit --json | Out-File -Encoding utf8 audit.json
-          node -e "const a=require('./audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log('npm audit:', JSON.stringify(v));"
+          node -e "const a=require('./audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log('npm audit:', JSON.stringify(v)); for (const [name, item] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:item.severity,isDirect:item.isDirect,range:item.range,fixAvailable:item.fixAvailable,via:item.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range})}));"
 
       - name: Build Windows installer
         run: npm run dist -- --publish never
