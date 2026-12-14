@@ -4,7 +4,7 @@
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.2.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey?style=for-the-badge)](#run-without-installing-web-version)
-[![Offline First](https://img.shields.io/badge/Runs-100%25%20On--Device-brightgreen?style=for-the-badge)](#why-chronolab)
+[![Offline First](https://img.shields.io/badge/Privacy-No%20Telemetry-brightgreen?style=for-the-badge)](#why-chronolab)
 [![Security](https://img.shields.io/badge/Security-Verification%20Process-informational?style=for-the-badge)](SECURITY-VERIFICATION.md)
 
 **Code signing policy:** See [ChronoLab Code Signing Policy](CODE_SIGNING_POLICY.md) (signing is pending external approval).
@@ -24,7 +24,7 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 | **💡 Built-In Awake Mode** | Uses native power-save blocking to keep your display awake during long study blocks without altering Windows sleep settings. | Uninterrupted reading, reference sheets, full-screen clock mode |
 | **🍅 Pomodoro Session & Auto-Repeat** | Switch between `25m` and `50m` focus blocks, pick `5m` or `10m` breaks or add custom breaks, toggle **Auto-Repeat** chaining, and track 4-block sets (`Set #1`) plus focus minutes in the **Pomodoro Cycle Log**. | Structured focus cycles, timed breaks, consistent daily study blocks |
 | **🎛️ Keycap UI & Pacing Polish** | Top-bar screen saver launchers, bold keycap-style buttons, dial tick rings, white Pacing Pulse text, cleaned-up bottom bars, and single-action **Exam Pace** timer launch. | Fast visual scanning, distraction-free study blocks, clean layout |
-| **🔒 Zero Ads & 100% On-Device** | Runs 100% on-device with zero telemetry, accounts, or internet requirement. | No Wi-Fi needed, library study, distraction-free PCs |
+| **🔒 Zero Ads & No Telemetry** | No ads, accounts, or usage tracking. Preferences and session data are stored locally. | Private study sessions, personal use, distraction-free work |
 
 ---
 
@@ -67,14 +67,14 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 
 ### 📥 Download & Install (Windows 10 / 11)
 1. Open the **[ChronoLab Latest Release](https://github.com/flash-dsx/ChronoLab/releases/latest)** page.
-2. Under **Assets**, download **`ChronoLab Setup 1.2.0.exe`**.
+2. Under **Assets**, download **`ChronoLab.Setup.1.2.0.exe`**.
 3. Run the installer *(if Windows SmartScreen shows a prompt, click **More info → Run anyway**)*.
 4. Launch **ChronoLab** from your Desktop or Start Menu.
 ---
 
-### 📥 Download & Install (MacOS / Linux)
+### 📥 Download & Install (macOS / Linux)
 
-> **Note:** The pre build `.exe` installer on the Releases page works on **Windows only**. If you are on **macOS** or **Linux**, use this method below.
+> **Note:** The prebuilt `.exe` installer on the Releases page works on **Windows only**. If you are on **macOS** or **Linux**, use this method below.
 
 Requires **[Node.js (LTS)](https://nodejs.org/)** installed on your device.
 1. Download and extract the ZIP from **Code → Download ZIP** (or clone the repository).
