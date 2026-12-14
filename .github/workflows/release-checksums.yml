@@ -32,7 +32,7 @@ jobs:
             echo "No release assets found."
             exit 1
           fi
-          find release-assets -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          find release-assets -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Attach checksums to the release
