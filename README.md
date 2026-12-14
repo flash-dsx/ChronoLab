@@ -4,7 +4,7 @@
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.2.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey?style=for-the-badge)](#run-without-installing-web-version)
-[![Offline First](https://img.shields.io/badge/Privacy-No%20Telemetry-brightgreen?style=for-the-badge)](#why-chronolab)
+[![No Telemetry](https://img.shields.io/badge/Privacy-No%20Telemetry-brightgreen?style=for-the-badge)](#why-chronolab)
 [![Security](https://img.shields.io/badge/Security-Verification%20Process-informational?style=for-the-badge)](SECURITY-VERIFICATION.md)
 
 **Code signing policy:** See [ChronoLab Code Signing Policy](CODE_SIGNING_POLICY.md) (signing is pending external approval).
@@ -61,7 +61,7 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 1. Click **Code → Download ZIP** at the top of this repository and extract the folder.
 2. Double-click **`index.html`** to launch ChronoLab directly in Chrome, Edge, Safari, or Firefox.
 
-> **Tip:** To unlock native desktop features like single-window focus and system-level Awake Mode, you must download and run ChronoLab as an Electron desktop app using the **Download Instructions** mentioned below.
+> **Tip:** To unlock native desktop features like single-window focus and system-level Awake Mode, you must download and run ChronoLab as an Electron desktop app using the download instructions below.
 
 ---
 
