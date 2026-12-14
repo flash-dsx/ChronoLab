@@ -29,8 +29,6 @@ jobs:
         run: |
           npm audit --json | Out-File -Encoding utf8 audit-before.json
           node -e "const a=require('./audit-before.json'); console.log('BEFORE',JSON.stringify(a.metadata?.vulnerabilities||{})); for(const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range})}));"
-      - name: Apply compatible security fixes
-        run: npm audit fix
       - name: Audit after remediation
         shell: pwsh
         run: |
