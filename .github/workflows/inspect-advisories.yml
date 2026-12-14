@@ -1,6 +1,10 @@
 name: Inspect remaining dependency advisories
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-advisories.yml"
   workflow_dispatch:
 
 permissions:
