@@ -31,7 +31,7 @@ If additional maintainers join, role assignments and approval responsibilities w
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+ChronoLab does not intentionally collect or transmit personal information or usage analytics. The current interface loads styling and font resources from third-party CDNs when network access is available; those providers may receive standard connection data such as an IP address. These resources are not controlled by ChronoLab.
 
 Third-party components and services retain their own privacy policies and terms.
 
