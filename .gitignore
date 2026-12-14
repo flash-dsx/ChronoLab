@@ -7,7 +7,6 @@ build/
 out/
 *.exe
 *.blockmap
-*.yml
 
 # Logs & OS junk
 npm-debug.log*
