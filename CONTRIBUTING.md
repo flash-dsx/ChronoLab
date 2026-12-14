@@ -12,7 +12,6 @@ Its guiding philosophy is:
 
 - **Less noise. More focus.**
 - Performance over complexity.
-- Clarity over decoration.
 - Customisation without clutter.
 - Purpose over feature count.
 
