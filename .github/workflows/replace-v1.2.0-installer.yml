@@ -1,0 +1,97 @@
+name: Replace v1.2.0 Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/replace-v1.2.0-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-scan-replace:
+    runs-on: windows-latest
+    env:
+      RELEASE_TAG: v1.2.0
+      GH_TOKEN: ${{ github.token }}
+      VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Require a clean dependency audit
+        shell: pwsh
+        run: |
+          npm audit --json | Out-File -Encoding utf8 audit.json
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('audit.json','utf8').replace(/^\uFEFF/,''));console.log('Dependency audit:',JSON.stringify(a.metadata?.vulnerabilities));if((a.metadata?.vulnerabilities?.total||0)>0)process.exit(1);"
+
+      - name: Build Windows installer
+        run: npm run dist -- --publish never
+
+      - name: Locate installer and calculate SHA-256
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist -Filter "*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "Windows installer was not produced." }
+          "INSTALLER_PATH=$($installer.FullName)" >> $env:GITHUB_ENV
+          "INSTALLER_NAME=$($installer.Name)" >> $env:GITHUB_ENV
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
+          "INSTALLER_SHA256=$hash" >> $env:GITHUB_ENV
+          Write-Host "Installer: $($installer.Name)"
+          Write-Host "SHA-256: $hash"
+
+      - name: Submit installer to VirusTotal
+        id: vt
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:VT_API_KEY)) { throw "VIRUSTOTAL_API_KEY secret is missing." }
+          $upload = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/files/upload_url" -Headers @{ "x-apikey" = $env:VT_API_KEY }
+          $responseText = & curl.exe -fsS -H "x-apikey: $env:VT_API_KEY" -F "file=@$env:INSTALLER_PATH" $upload.data
+          if ($LASTEXITCODE -ne 0) { throw "VirusTotal upload failed." }
+          $analysis = ($responseText | ConvertFrom-Json).data.id
+          if ([string]::IsNullOrWhiteSpace($analysis)) { throw "VirusTotal did not return an analysis ID." }
+          "ANALYSIS_ID=$analysis" >> $env:GITHUB_ENV
+
+      - name: Wait for VirusTotal and reject malicious detections
+        shell: pwsh
+        run: |
+          $complete = $false
+          for ($i = 1; $i -le 24; $i++) {
+            $result = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/analyses/$env:ANALYSIS_ID" -Headers @{ "x-apikey" = $env:VT_API_KEY }
+            $status = $result.data.attributes.status
+            Write-Host "VirusTotal analysis: $status ($i/24)"
+            if ($status -eq "completed") { $complete = $true; break }
+            Start-Sleep -Seconds 30
+          }
+          if (-not $complete) { throw "VirusTotal analysis timed out; existing release asset was not changed." }
+          $report = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/files/$env:INSTALLER_SHA256" -Headers @{ "x-apikey" = $env:VT_API_KEY }
+          $stats = $report.data.attributes.last_analysis_stats
+          $malicious = [int]$stats.malicious
+          $suspicious = [int]$stats.suspicious
+          Write-Host "VirusTotal results — malicious: $malicious; suspicious: $suspicious; undetected: $($stats.undetected)"
+          if ($malicious -gt 0) { throw "VirusTotal reported malicious detections; existing release asset was not changed." }
+          if ($suspicious -gt 0) { Write-Warning "VirusTotal reported suspicious detections. Review before proceeding." }
+          if ($suspicious -gt 0) { throw "Suspicious detections require manual review; existing release asset was not changed." }
+
+      - name: Replace installer on the existing v1.2.0 release
+        shell: pwsh
+        run: |
+          gh release upload $env:RELEASE_TAG "$env:INSTALLER_PATH" --repo $env:GITHUB_REPOSITORY --clobber
+
+      - name: Regenerate and replace SHA-256 manifest
+        shell: pwsh
+        run: |
+          $line = "$env:INSTALLER_SHA256  $env:INSTALLER_NAME"
+          Set-Content -Path SHA256SUMS.txt -Value $line -Encoding ascii
+          gh release upload $env:RELEASE_TAG SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --clobber
