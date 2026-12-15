@@ -1,14 +1,10 @@
 # ChronoLab Code Signing Policy
 
-## Status
+## Current status
 
-**An application has been submitted and is awaiting a decision from the SignPath Foundation.** Code signing is not yet configured or active, and ChronoLab is not currently code-signed. See [SECURITY-VERIFICATION.md](SECURITY-VERIFICATION.md) for the current verification status.
+Code signing is not currently enabled for ChronoLab. The published v1.2.0 Windows installer is unsigned.
 
-If accepted, the intended arrangement is:
-
-> Free code signing provided by SignPath.io, certificate by SignPath Foundation.
-
-The certificate identifies SignPath Foundation as the publisher, not the individual maintainer.
+If code signing is introduced in a future release, this document will be updated with the selected provider, certificate identity, approval process, and verification instructions. Until then, ChronoLab releases must be described as unsigned.
 
 ## Project and signing scope
 
@@ -25,9 +21,9 @@ ChronoLab is currently maintained by one repository owner:
 
 - **Author / committer:** [flash-dsx](https://github.com/flash-dsx), responsible for source changes.
 - **Reviewer:** [flash-dsx](https://github.com/flash-dsx), reviews external contributor pull requests before merge.
-- **Signing approver:** [flash-dsx](https://github.com/flash-dsx), explicitly approves each signing request.
+- **Signing approver:** [flash-dsx](https://github.com/flash-dsx), would explicitly approve each signing request if a signing service is adopted.
 
-If additional maintainers join, role assignments and approval responsibilities will be updated to provide appropriate independent review. Team members should enable multi-factor authentication on GitHub and SignPath.
+If additional maintainers join, role assignments and approval responsibilities will be updated to provide appropriate independent review. Team members should enable multi-factor authentication on GitHub and any signing service used.
 
 ## Privacy
 
@@ -35,10 +31,12 @@ ChronoLab does not intentionally collect or transmit personal information or usa
 
 Third-party components and services retain their own privacy policies and terms.
 
-## Signing and release verification
+## Future signing and release verification
 
-- Every release signing request requires manual approval.
-- Build provenance must be verifiable from the repository and its GitHub Actions workflow.
-- Signing private keys, API tokens, and credentials are kept outside the source repository.
+If signing is introduced:
+
+- Every release signing request should require explicit approval.
+- Build provenance should be verifiable from the repository and its GitHub Actions workflow.
+- Signing private keys, API tokens, and credentials must be kept outside the source repository.
 - A valid signature identifies the publisher and helps verify that a file has not changed since signing. It complements the project's checksum and antivirus verification.
-- Until SignPath approves the project and an artifact is successfully signed and verified, releases are described as **unsigned**.
+- Releases must not be described as signed until the signature has been successfully applied and verified.
