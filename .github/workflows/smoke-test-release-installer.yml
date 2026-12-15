@@ -1,0 +1,71 @@
+name: Smoke-test released Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/smoke-test-release-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-launch:
+    runs-on: windows-latest
+    steps:
+      - name: Download the current v1.2.0 release installer and checksum
+        shell: pwsh
+        run: |
+          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v1.2.0"
+          Invoke-WebRequest "$base/ChronoLab.Setup.1.2.0.exe" -OutFile "$env:RUNNER_TEMP\ChronoLab.Setup.1.2.0.exe"
+          Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile "$env:RUNNER_TEMP\SHA256SUMS.txt"
+          $line = Get-Content "$env:RUNNER_TEMP\SHA256SUMS.txt" | Where-Object { $_ -match "ChronoLab.Setup.1.2.0.exe$" } | Select-Object -First 1
+          if (-not $line) { throw "Installer entry is missing from SHA256SUMS.txt." }
+          $expected = ($line -split "\s+")[0].ToLower()
+          $actual = (Get-FileHash "$env:RUNNER_TEMP\ChronoLab.Setup.1.2.0.exe" -Algorithm SHA256).Hash.ToLower()
+          Write-Host "Expected SHA-256: $expected"
+          Write-Host "Actual SHA-256:   $actual"
+          if ($actual -ne $expected) { throw "Downloaded installer does not match the published checksum." }
+
+      - name: Install ChronoLab silently
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\ChronoLab.Setup.1.2.0.exe"
+          $process = Start-Process -FilePath $installer -ArgumentList "/S" -Wait -PassThru
+          Write-Host "Installer exit code: $($process.ExitCode)"
+          if ($process.ExitCode -ne 0) { throw "Installer returned a non-zero exit code." }
+          $app = Join-Path $env:LOCALAPPDATA "Programs\ChronoLab\ChronoLab.exe"
+          for ($i = 0; $i -lt 30 -and -not (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
+          if (-not (Test-Path $app)) { throw "ChronoLab.exe was not found in the expected per-user installation directory." }
+          "CHRONOLAB_EXE=$app" >> $env:GITHUB_ENV
+          Write-Host "Installed executable: $app"
+
+      - name: Launch app and verify its renderer loads
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\chronolab-smoke-test.log"
+          $app = Start-Process -FilePath $env:CHRONOLAB_EXE -ArgumentList "--remote-debugging-port=9222 --enable-logging --log-file=$log" -PassThru
+          try {
+            $page = $null
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              try {
+                $targets = Invoke-RestMethod "http://127.0.0.1:9222/json"
+                $page = $targets | Where-Object { $_.type -eq "page" -and $_.title -eq "ChronoLab" } | Select-Object -First 1
+                if ($page) { break }
+              } catch {}
+              if ($app.HasExited) { throw "ChronoLab exited during startup with code $($app.ExitCode)." }
+            }
+            if (-not $page) {
+              if (Test-Path $log) { Get-Content $log -Tail 80 }
+              throw "ChronoLab process started, but its ChronoLab renderer page did not become available."
+            }
+            Write-Host "PASS: ChronoLab launched and its renderer page loaded."
+            Write-Host "Page title: $($page.title)"
+            Write-Host "Page URL: $($page.url)"
+            if ($page.url -notmatch "index\.html") { throw "ChronoLab did not load the expected index.html page." }
+          }
+          finally {
+            Get-Process ChronoLab -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
