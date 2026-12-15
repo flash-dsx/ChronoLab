@@ -1,22 +1,25 @@
-name: Replace v1.2.0 Windows installer
+name: Verify v1.2.0 Windows installer
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/replace-v1.2.0-installer.yml"
   workflow_dispatch:
+    inputs:
+      replace_release:
+        description: "Replace the v1.2.0 installer only if the fresh scan has zero detections"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
-  build-scan-replace:
+  build-scan:
     runs-on: windows-latest
     env:
       RELEASE_TAG: v1.2.0
       GH_TOKEN: ${{ github.token }}
       VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+      REPLACE_RELEASE: ${{ inputs.replace_release }}
     steps:
       - name: Check out current main
         uses: actions/checkout@v4
@@ -34,16 +37,23 @@ jobs:
         shell: pwsh
         run: |
           npm audit --json | Out-File -Encoding utf8 audit.json
-          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('audit.json','utf8').replace(/^\uFEFF/,''));console.log('Dependency audit:',JSON.stringify(a.metadata?.vulnerabilities));if((a.metadata?.vulnerabilities?.total||0)>0)process.exit(1);"
+          if ($LASTEXITCODE -ne 0) {
+            $audit = Get-Content audit.json -Raw | ConvertFrom-Json
+            $total = [int]$audit.metadata.vulnerabilities.total
+            if ($total -gt 0) { throw "Dependency audit found $total vulnerability/vulnerabilities." }
+          }
+          $audit = Get-Content audit.json -Raw | ConvertFrom-Json
+          Write-Host "Dependency audit totals: $($audit.metadata.vulnerabilities | ConvertTo-Json -Compress)"
+          if ([int]$audit.metadata.vulnerabilities.total -gt 0) { throw "Dependency audit is not clean." }
 
       - name: Build Windows installer
         run: npm run dist -- --publish never
 
-      - name: Locate installer and calculate SHA-256
+      - name: Locate the setup installer and calculate SHA-256
         shell: pwsh
         run: |
-          $installer = Get-ChildItem dist -Filter "*.exe" | Select-Object -First 1
-          if (-not $installer) { throw "Windows installer was not produced." }
+          $installer = Get-ChildItem dist -File -Filter "*.Setup.*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "Windows setup installer was not produced." }
           "INSTALLER_PATH=$($installer.FullName)" >> $env:GITHUB_ENV
           "INSTALLER_NAME=$($installer.Name)" >> $env:GITHUB_ENV
           $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
@@ -52,7 +62,6 @@ jobs:
           Write-Host "SHA-256: $hash"
 
       - name: Submit installer to VirusTotal
-        id: vt
         shell: pwsh
         run: |
           if ([string]::IsNullOrWhiteSpace($env:VT_API_KEY)) { throw "VIRUSTOTAL_API_KEY secret is missing." }
@@ -63,33 +72,73 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($analysis)) { throw "VirusTotal did not return an analysis ID." }
           "ANALYSIS_ID=$analysis" >> $env:GITHUB_ENV
 
-      - name: Wait for VirusTotal and reject malicious detections
+      - name: Report VirusTotal engine findings
         shell: pwsh
         run: |
           $complete = $false
           for ($i = 1; $i -le 24; $i++) {
-            $result = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/analyses/$env:ANALYSIS_ID" -Headers @{ "x-apikey" = $env:VT_API_KEY }
-            $status = $result.data.attributes.status
+            $analysis = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/analyses/$env:ANALYSIS_ID" -Headers @{ "x-apikey" = $env:VT_API_KEY }
+            $status = $analysis.data.attributes.status
             Write-Host "VirusTotal analysis: $status ($i/24)"
             if ($status -eq "completed") { $complete = $true; break }
             Start-Sleep -Seconds 30
           }
-          if (-not $complete) { throw "VirusTotal analysis timed out; existing release asset was not changed." }
+          if (-not $complete) { throw "VirusTotal analysis timed out; no release asset was changed." }
+
           $report = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/files/$env:INSTALLER_SHA256" -Headers @{ "x-apikey" = $env:VT_API_KEY }
-          $stats = $report.data.attributes.last_analysis_stats
-          $malicious = [int]$stats.malicious
-          $suspicious = [int]$stats.suspicious
-          Write-Host "VirusTotal results — malicious: $malicious; suspicious: $suspicious; undetected: $($stats.undetected)"
-          if ($malicious -gt 0) { throw "VirusTotal reported malicious detections; existing release asset was not changed." }
-          if ($suspicious -gt 0) { Write-Warning "VirusTotal reported suspicious detections. Review before proceeding." }
-          if ($suspicious -gt 0) { throw "Suspicious detections require manual review; existing release asset was not changed." }
+          $attributes = $report.data.attributes
+          $stats = $attributes.last_analysis_stats
+          $findings = @()
+          foreach ($entry in $attributes.last_analysis_results.PSObject.Properties) {
+            $engine = $entry.Name
+            $detail = $entry.Value
+            if ($detail.category -in @("malicious", "suspicious")) {
+              $findings += [pscustomobject]@{
+                engine = $engine
+                category = $detail.category
+                result = $detail.result
+                method = $detail.method
+              }
+              Write-Host "DETECTION: $engine | $($detail.category) | $($detail.result)"
+            }
+          }
+
+          $summary = [pscustomobject]@{
+            file = $env:INSTALLER_NAME
+            sha256 = $env:INSTALLER_SHA256
+            stats = $stats
+            findings = $findings
+            report = "https://www.virustotal.com/gui/file/$env:INSTALLER_SHA256/detection"
+            scanned_at_utc = (Get-Date).ToUniversalTime().ToString("o")
+          }
+          $summary | ConvertTo-Json -Depth 8 | Set-Content -Path virustotal-summary.json -Encoding utf8
+          Write-Host "VirusTotal summary: $($stats | ConvertTo-Json -Compress)"
+          Write-Host "Engine findings: $($findings.Count)"
+
+          if ([int]$stats.malicious -gt 0 -or [int]$stats.suspicious -gt 0) {
+            throw "VirusTotal returned one or more detections. Review virustotal-summary.json; release was not changed."
+          }
+          if ($env:REPLACE_RELEASE -ne "true") {
+            Write-Host "Scan is clean. Diagnostic-only run: release replacement was not requested."
+            exit 0
+          }
+
+      - name: Upload VirusTotal diagnostic report
+        if: always() && hashFiles('virustotal-summary.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronolab-v1.2.0-virustotal-report
+          path: virustotal-summary.json
+          retention-days: 30
 
       - name: Replace installer on the existing v1.2.0 release
+        if: success() && inputs.replace_release
         shell: pwsh
         run: |
           gh release upload $env:RELEASE_TAG "$env:INSTALLER_PATH" --repo $env:GITHUB_REPOSITORY --clobber
 
       - name: Regenerate and replace SHA-256 manifest
+        if: success() && inputs.replace_release
         shell: pwsh
         run: |
           $line = "$env:INSTALLER_SHA256  $env:INSTALLER_NAME"
