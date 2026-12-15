@@ -8,29 +8,29 @@ ChronoLab keeps release verification simple: published Windows installers receiv
 |---|---|
 | Antivirus analysis | Automated VirusTotal scan enabled |
 | Release integrity | SHA-256 manifest generated for releases |
-| Code signing | SignPath Foundation application submitted; review pending |
+| Code signing | Not currently enabled; Windows installer is unsigned |
 
 ## v1.2.0 scan results
 
 **Installer:** `ChronoLab.Setup.1.2.0.exe`  
-**Scan date:** 14 December 2026
+**Scan date:** 15 December 2026
 
 | VirusTotal result | Count |
 |---|---:|
 | Malicious detections | **0** |
 | Suspicious detections | **0** |
-| Undetected | 64 |
+| Undetected | 65 |
 
 The analysis completed successfully. These are the recorded findings for this installer at the time of the scan.
 
-[View the successful GitHub Actions scan](https://github.com/flash-dsx/ChronoLab/actions/runs/49389914096)
+[View the successful GitHub Actions verification](https://github.com/flash-dsx/ChronoLab/actions/runs/49520452612)
 
 ## Release checksum
 
 **Installer:** `ChronoLab.Setup.1.2.0.exe`
 
 ```text
-3dfe2199059552c0b87645237385486f015234b580d1d4045ede2fd320bd055d
+bec135de6cbe0be074baafc648934342d9050220e2282548cc4171b1882f5cf6
 ```
 
 The [SHA256SUMS.txt manifest](https://github.com/flash-dsx/ChronoLab/releases/download/v1.2.0/SHA256SUMS.txt) is attached to the v1.2.0 release.
@@ -63,14 +63,11 @@ The API key is stored in the GitHub Actions repository secret `VIRUSTOTAL_API_KE
 
 ## Code signing
 
-ChronoLab has been submitted to the SignPath Foundation's free open-source signing programme and is awaiting a decision. Code signing is not active yet; the v1.2.0 installer is unsigned.
-
-If accepted, signing will be configured and tested using the project-specific SignPath instructions. The planned roles and process are described in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+Code signing is not currently enabled for ChronoLab. The v1.2.0 Windows installer is unsigned, so Windows may display a publisher or SmartScreen warning when it is downloaded or run.
 
 ## Project links
 
 - [Download ChronoLab](https://github.com/flash-dsx/ChronoLab/releases)
 - [Security policy](SECURITY.md)
 - [Code signing policy](CODE_SIGNING_POLICY.md)
-- [SignPath Foundation](https://signpath.org/)
 - [VirusTotal](https://www.virustotal.com/)
