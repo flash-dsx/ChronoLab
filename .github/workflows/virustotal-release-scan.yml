@@ -83,7 +83,7 @@ jobs:
               echo "- **Malicious detections:** $MALICIOUS"
               echo "- **Suspicious detections:** $SUSPICIOUS"
               echo "- **Undetected:** $UNDETECTED"
-              printf '- **SHA-256:** `%s`\n' "$HASH"
+              printf -- '- **SHA-256:** `%s`\n' "$HASH"
               echo "- **VirusTotal report:** https://www.virustotal.com/gui/file/$HASH"
               echo ""
             } >> VIRUSTOTAL-RESULT.md
