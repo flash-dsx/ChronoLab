@@ -10,85 +10,103 @@ on:
         required: true
         default: "v1.2.0"
         type: string
+  push:
+    paths:
+      - ".github/workflows/virustotal-release-scan.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - name: Download release installer
+      - name: Download Windows installer and Android APK
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || 'v1.2.0' }}
         run: |
-          TAG="${{ github.event.release.tag_name || inputs.release_tag }}"
-          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
           mkdir -p release-assets
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.exe" --dir release-assets
-          FILE="$(find release-assets -maxdepth 1 -type f -name '*.exe' -print -quit)"
-          test -n "$FILE" || { echo "No .exe installer found for $TAG"; exit 1; }
-          echo "SCAN_FILE=$FILE" >> "$GITHUB_ENV"
-          echo "Installer: $FILE"
-          sha256sum "$FILE" | tee SHA256.txt
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.exe" --dir release-assets
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.apk" --dir release-assets
+          EXE="$(find release-assets -maxdepth 1 -type f -name '*.exe' -print -quit)"
+          APK="$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$EXE" || { echo "No Windows .exe installer found for $RELEASE_TAG"; exit 1; }
+          test -n "$APK" || { echo "No Android .apk found for $RELEASE_TAG"; exit 1; }
+          printf '%s\n' "$EXE" "$APK" > scan-files.txt
+          sha256sum "$EXE" "$APK" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
-      - name: Submit installer to VirusTotal
-        id: submit
+      - name: Scan both release files with VirusTotal
         env:
           VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
           test -n "$VT_API_KEY" || { echo "Missing VIRUSTOTAL_API_KEY repository secret."; exit 1; }
-          UPLOAD_URL="$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r '.data')"
-          test -n "$UPLOAD_URL" && test "$UPLOAD_URL" != "null"
-          RESPONSE="$(curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$SCAN_FILE" "$UPLOAD_URL")"
-          ANALYSIS_ID="$(printf '%s' "$RESPONSE" | jq -r '.data.id')"
-          test -n "$ANALYSIS_ID" && test "$ANALYSIS_ID" != "null"
-          echo "analysis_id=$ANALYSIS_ID" >> "$GITHUB_OUTPUT"
-          echo "Submitted $SCAN_FILE to VirusTotal."
-
-      - name: Wait for analysis and retrieve report
-        env:
-          VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
-          ANALYSIS_ID: ${{ steps.submit.outputs.analysis_id }}
-        run: |
-          for attempt in $(seq 1 24); do
-            RESPONSE="$(curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/analyses/$ANALYSIS_ID")"
-            STATUS="$(printf '%s' "$RESPONSE" | jq -r '.data.attributes.status')"
-            echo "VirusTotal analysis status: $STATUS (check $attempt/24)"
-            if [ "$STATUS" = "completed" ]; then
-              printf '%s' "$RESPONSE" > virustotal-analysis.json
-              break
+          : > VIRUSTOTAL-RESULT.md
+          echo "# ChronoLab VirusTotal Scan — $RELEASE_TAG" >> VIRUSTOTAL-RESULT.md
+          echo "" >> VIRUSTOTAL-RESULT.md
+          echo "Scan reports for the official Windows installer and Android APK attached to this release." >> VIRUSTOTAL-RESULT.md
+          echo "" >> VIRUSTOTAL-RESULT.md
+          while IFS= read -r FILE; do
+            [ -n "$FILE" ] || continue
+            NAME="$(basename "$FILE")"
+            HASH="$(sha256sum "$FILE" | awk '{print $1}')"
+            echo "Submitting $NAME to VirusTotal..."
+            UPLOAD_URL="$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r '.data')"
+            test -n "$UPLOAD_URL" && test "$UPLOAD_URL" != "null"
+            RESPONSE="$(curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$FILE" "$UPLOAD_URL")"
+            ANALYSIS_ID="$(printf '%s' "$RESPONSE" | jq -r '.data.id')"
+            test -n "$ANALYSIS_ID" && test "$ANALYSIS_ID" != "null"
+            COMPLETED=0
+            for attempt in $(seq 1 30); do
+              ANALYSIS="$(curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/analyses/$ANALYSIS_ID")"
+              STATUS="$(printf '%s' "$ANALYSIS" | jq -r '.data.attributes.status')"
+              echo "$NAME analysis status: $STATUS (check $attempt/30)"
+              if [ "$STATUS" = "completed" ]; then COMPLETED=1; break; fi
+              sleep 30
+            done
+            if [ "$COMPLETED" -ne 1 ]; then
+              echo "Timed out waiting for VirusTotal analysis of $NAME" >&2
+              exit 1
             fi
-            sleep 30
-          done
-          test -s virustotal-analysis.json || { echo "Timed out waiting for VirusTotal analysis."; exit 1; }
-          HASH="$(awk '{print $1}' SHA256.txt)"
-          curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/files/$HASH" > virustotal-file-report.json
-          MALICIOUS="$(jq -r '.data.attributes.last_analysis_stats.malicious // 0' virustotal-file-report.json)"
-          SUSPICIOUS="$(jq -r '.data.attributes.last_analysis_stats.suspicious // 0' virustotal-file-report.json)"
-          UNDETECTED="$(jq -r '.data.attributes.last_analysis_stats.undetected // 0' virustotal-file-report.json)"
-          ANALYSIS_DATE="$(jq -r '.data.attributes.last_analysis_date // 0' virustotal-file-report.json)"
-          {
-            echo "ChronoLab VirusTotal Scan"
-            echo "SHA-256: $HASH"
-            echo "Analysis date (Unix): $ANALYSIS_DATE"
-            echo "Malicious detections: $MALICIOUS"
-            echo "Suspicious detections: $SUSPICIOUS"
-            echo "Undetected: $UNDETECTED"
-          } > VIRUSTOTAL-RESULT.txt
-          cat VIRUSTOTAL-RESULT.txt
-          if [ "$MALICIOUS" -gt 0 ]; then
-            echo "::error::$MALICIOUS VirusTotal engine(s) reported a malicious detection."
-            exit 1
-          fi
+            REPORT="$(curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/files/$HASH")"
+            MALICIOUS="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_stats.malicious // 0')"
+            SUSPICIOUS="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_stats.suspicious // 0')"
+            UNDETECTED="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_stats.undetected // 0')"
+            DATE="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_date // 0')"
+            DATE_TEXT="$(date -u -d "@$DATE" '+%Y-%m-%d' 2>/dev/null || echo "Date unavailable")"
+            {
+              echo "## $NAME"
+              echo ""
+              echo "- **Scan date:** $DATE_TEXT"
+              echo "- **Malicious detections:** $MALICIOUS"
+              echo "- **Suspicious detections:** $SUSPICIOUS"
+              echo "- **Undetected:** $UNDETECTED"
+              echo "- **SHA-256:** `$HASH`"
+              echo "- **VirusTotal report:** https://www.virustotal.com/gui/file/$HASH"
+              echo ""
+            } >> VIRUSTOTAL-RESULT.md
+            if [ "$MALICIOUS" -gt 0 ]; then
+              echo "::error::$MALICIOUS VirusTotal engine(s) reported a malicious detection for $NAME."
+              exit 1
+            fi
+          done < scan-files.txt
+          cat VIRUSTOTAL-RESULT.md
 
-      - name: Upload scan summary
+      - name: Publish scan report and checksums to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$RELEASE_TAG" VIRUSTOTAL-RESULT.md SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload scan report as workflow artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: virustotal-summary-${{ github.event.release.tag_name || inputs.release_tag }}
+          name: chronolab-virustotal-scan-${{ github.event.release.tag_name || inputs.release_tag || 'v1.2.0' }}
           path: |
-            SHA256.txt
-            VIRUSTOTAL-RESULT.txt
+            VIRUSTOTAL-RESULT.md
+            SHA256SUMS.txt
           if-no-files-found: ignore
           retention-days: 90
