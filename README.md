@@ -7,8 +7,6 @@
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-6C63FF?style=for-the-badge)](#download--install)
 [![Privacy](https://img.shields.io/badge/Privacy-No%20Telemetry-2E8B57?style=for-the-badge)](#why-chronolab)
 [![Security](https://img.shields.io/badge/Security-Release%20Verification-455A64?style=for-the-badge&logo=shield)](SECURITY-VERIFICATION.md)
-[![GitHub Stars](https://img.shields.io/github/stars/flash-dsx/ChronoLab?style=for-the-badge&logo=github&label=Stars)](https://github.com/flash-dsx/ChronoLab/stargazers)
-[![Fork ChronoLab](https://img.shields.io/badge/Fork-ChronoLab-181717?style=for-the-badge&logo=github)](https://github.com/flash-dsx/ChronoLab/fork)
 
 ---
 
