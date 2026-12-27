@@ -73,7 +73,7 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 
 ---
 
-### 📱 Android — Install the APK
+### <img src="https://cdn.simpleicons.org/android/3DDC84" width="20" alt="Android"> Android — Install the APK
 
 1. Open the [ChronoLab v1.2.0 release](https://github.com/flash-dsx/ChronoLab/releases/tag/v1.2.0).
 2. Under **Assets**, download **`ChronoLab-1.2.0.apk`**.
@@ -85,14 +85,14 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 
 ---
 
-### 🪟 Windows 10 / 11 — Install the Desktop App
+### <img src="https://cdn.simpleicons.org/windows11/0078D4" width="20" alt="Windows"> Windows 10 / 11 — Install the Desktop App
 1. Open the **[ChronoLab Latest Release](https://github.com/flash-dsx/ChronoLab/releases/latest)** page.
 2. Under **Assets**, download **`ChronoLab.Setup.1.2.0.exe`**.
 3. Run the installer.
 4. Launch **ChronoLab** from your Desktop or Start Menu.
 ---
 
-### 🖥️ macOS / Linux — Run from Source
+### <img src="https://cdn.simpleicons.org/apple/888888" width="20" alt="Apple"> macOS / <img src="https://cdn.simpleicons.org/linux" width="20" alt="Linux"> Linux — Run from Source
 
 > **Note:** The prebuilt `.exe` installer on the Releases page works on **Windows only**. If you are on **macOS** or **Linux**, use this method below.
 
