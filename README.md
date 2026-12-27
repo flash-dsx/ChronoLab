@@ -1,16 +1,19 @@
-# ChronoLab — Focus, Productivity & Study Timer for Desktop ⚡
+# ChronoLab — Focus, Productivity & Study Timer ⚡
 
-**ChronoLab** is a lightweight, zero-distraction **desktop focus timer, precision stopwatch, LED desk clock screensaver, built-in brown noise generator, and exam-pacing calculator** built for students, developers, and deep-work seekers. No ads, no accounts, and no subscriptions—just open and lock in.
+**ChronoLab** is a lightweight, zero-distraction **focus timer, precision stopwatch, LED desk clock screensaver, built-in brown noise generator, and exam-pacing calculator** built for students, developers, and deep-work seekers. No ads, no accounts, and no subscriptions—just open and lock in.
 
-[![Download Latest Release](https://img.shields.io/badge/Download-Windows%20Installer%20(v1.2.0)-blue?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey?style=for-the-badge)](#run-without-installing-web-version)
-[![No Telemetry](https://img.shields.io/badge/Privacy-No%20Telemetry-brightgreen?style=for-the-badge)](#why-chronolab)
-[![Security](https://img.shields.io/badge/Security-Verification%20Process-informational?style=for-the-badge)](SECURITY-VERIFICATION.md)
+[![Download Windows](https://img.shields.io/badge/Download-Windows%20v1.2.0-0078D4?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
+[![Download Android](https://img.shields.io/badge/Download-Android%20v1.2.0-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/flash-dsx/ChronoLab/releases/tag/v1.2.0)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-6C63FF?style=for-the-badge)](#download--install)
+[![Privacy](https://img.shields.io/badge/Privacy-No%20Telemetry-2E8B57?style=for-the-badge)](#why-chronolab)
+[![Security](https://img.shields.io/badge/Security-Release%20Verification-455A64?style=for-the-badge&logo=shield)](SECURITY-VERIFICATION.md)
+
+**Release security:** [Verification process](SECURITY-VERIFICATION.md) · [Code signing policy](CODE_SIGNING_POLICY.md). The published Windows verification results are documented; Android-specific verification is not yet documented.
 
 ---
 
 ### 🎯 Why ChronoLab?
-Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser tabs that pull you right back into distractions. **ChronoLab** turns your monitor into a dedicated, distraction-free focus cockpit:
+Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser tabs that pull you right back into distractions. **ChronoLab** turns your screen into a dedicated, distraction-free focus cockpit:
 
 | Feature | What It Does | Best For |
 | :--- | :--- | :--- |
@@ -54,16 +57,25 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 
 ---
 
+### 📥 Download & Install
+
+| Platform | How to run |
+| :--- | :--- |
+| **Windows** | Download the desktop installer. |
+| **Android** | Download and install the APK. |
+| **macOS / Linux** | Run from source with Node.js. |
+| **Web** | Open `index.html` in a supported browser. |
+
 ### 🌐 Run Without Installing (Web Version — Windows, macOS, Linux)
 Want to use ChronoLab immediately without installing Node.js or running an installer?
 1. Click **Code → Download ZIP** at the top of this repository and extract the folder.
 2. Double-click **`index.html`** to launch ChronoLab directly in Chrome, Edge, Safari, or Firefox.
 
-> **Tip:** To unlock native desktop features like single-window focus and system-level Awake Mode, you must download and run ChronoLab as an Electron desktop app using the download instructions below.
+> **Tip:** To unlock native desktop features like single-window focus and system-level Awake Mode on Windows, download and run ChronoLab as an Electron desktop app. Android uses a separate APK; feature availability may differ by platform using the download instructions below.
 
 ---
 
-### 📱 Download & Install (Android)
+### 📱 Android — Install the APK
 
 1. Open the [ChronoLab v1.2.0 release](https://github.com/flash-dsx/ChronoLab/releases/tag/v1.2.0).
 2. Under **Assets**, download **`ChronoLab-1.2.0.apk`**.
@@ -75,14 +87,14 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 
 ---
 
-### 📥 Download & Install (Windows 10 / 11)
+### 🪟 Windows 10 / 11 — Install the Desktop App
 1. Open the **[ChronoLab Latest Release](https://github.com/flash-dsx/ChronoLab/releases/latest)** page.
 2. Under **Assets**, download **`ChronoLab.Setup.1.2.0.exe`**.
 3. Run the installer.
 4. Launch **ChronoLab** from your Desktop or Start Menu.
 ---
 
-### 📥 Download & Install (macOS / Linux)
+### 🖥️ macOS / Linux — Run from Source
 
 > **Note:** The prebuilt `.exe` installer on the Releases page works on **Windows only**. If you are on **macOS** or **Linux**, use this method below.
 
