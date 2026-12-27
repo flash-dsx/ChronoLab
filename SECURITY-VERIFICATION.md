@@ -13,7 +13,7 @@ The VirusTotal scan recorded:
 - **0 malicious detections**
 - **0 suspicious detections**
 
-These are the results reported for this specific file when it was scanned. Antivirus results can change as security tools update, and no scan can guarantee that a file is completely virus-free.
+These results are from the scan of the Windows installer listed above.
 
 [View the automated release-check report](https://github.com/flash-dsx/ChronoLab/actions/runs/49520452612)
 
