@@ -7,6 +7,8 @@
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-6C63FF?style=for-the-badge)](#download--install)
 [![Privacy](https://img.shields.io/badge/Privacy-No%20Telemetry-2E8B57?style=for-the-badge)](#why-chronolab)
 [![Security](https://img.shields.io/badge/Security-Release%20Verification-455A64?style=for-the-badge&logo=shield)](SECURITY-VERIFICATION.md)
+[![GitHub Stars](https://img.shields.io/github/stars/flash-dsx/ChronoLab?style=for-the-badge&logo=github&label=Stars)](https://github.com/flash-dsx/ChronoLab/stargazers)
+[![Fork ChronoLab](https://img.shields.io/badge/Fork-ChronoLab-181717?style=for-the-badge&logo=github)](https://github.com/flash-dsx/ChronoLab/fork)
 
 ---
 
@@ -69,7 +71,7 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 1. Click **Code → Download ZIP** at the top of this repository and extract the folder.
 2. Double-click **`index.html`** to launch ChronoLab directly in Chrome, Edge, Safari, or Firefox.
 
-> **Tip:** To unlock native desktop features like single-window focus and system-level Awake Mode on Windows, download and run ChronoLab as an Electron desktop app. Android uses a separate APK; feature availability may differ by platform using the download instructions below.
+> **Tip:** For native desktop features such as single-window focus and system-level Awake Mode on Windows, use the Electron desktop app. Android is distributed separately as an APK; available features may vary by platform.
 
 ---
 
@@ -105,3 +107,16 @@ Requires **[Node.js (LTS)](https://nodejs.org/)** installed on your device.
    ```bash
    npm install && npm start
    ```
+
+---
+
+### ⭐ Help ChronoLab reach more people
+
+If ChronoLab is useful to you, consider giving the repository a **Star** on GitHub. It helps others discover the project.
+
+- **Star** the repository to show your support.
+- **Share** the [latest release](https://github.com/flash-dsx/ChronoLab/releases/latest) with students, developers, and anyone who could use a distraction-free focus timer.
+- **Fork** the project if you would like to explore the code or build your own variation.
+- **Report bugs or suggest improvements** through [GitHub Issues](https://github.com/flash-dsx/ChronoLab/issues).
+
+Every star, useful issue, and thoughtful contribution helps the project grow. Thank you for checking out ChronoLab!
