@@ -2,13 +2,11 @@
 
 **ChronoLab** is a lightweight, zero-distraction **focus timer, precision stopwatch, LED desk clock screensaver, built-in brown noise generator, and exam-pacing calculator** built for students, developers, and deep-work seekers. No ads, no accounts, and no subscriptions—just open and lock in.
 
-[![Download Windows](https://img.shields.io/badge/Download-Windows%20v1.2.0-0078D4?style=for-the-badge&logo=windows)](https://github.com/flash-dsx/ChronoLab/releases/latest)
+[![Download Windows](https://img.shields.io/badge/Download-Windows%20v1.2.0-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/flash-dsx/ChronoLab/releases/latest)
 [![Download Android](https://img.shields.io/badge/Download-Android%20v1.2.0-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/flash-dsx/ChronoLab/releases/tag/v1.2.0)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-6C63FF?style=for-the-badge)](#download--install)
 [![Privacy](https://img.shields.io/badge/Privacy-No%20Telemetry-2E8B57?style=for-the-badge)](#why-chronolab)
 [![Security](https://img.shields.io/badge/Security-Release%20Verification-455A64?style=for-the-badge&logo=shield)](SECURITY-VERIFICATION.md)
-
-**Release security:** [Verification process](SECURITY-VERIFICATION.md) · [Code signing policy](CODE_SIGNING_POLICY.md). The published Windows verification results are documented; Android-specific verification is not yet documented.
 
 ---
 
