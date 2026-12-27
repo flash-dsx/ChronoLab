@@ -67,13 +67,13 @@ Want to use ChronoLab immediately without installing Node.js or running an insta
 
 ### 📱 Download & Install (Android)
 
-1. Open the [ChronoLab Releases page](https://github.com/flash-dsx/ChronoLab/releases).
-2. Download **`ChronoLab-1.2.0.apk`** from Assets.
+1. Open the [ChronoLab v1.2.0 release](https://github.com/flash-dsx/ChronoLab/releases/tag/v1.2.0).
+2. Under **Assets**, download **`ChronoLab-1.2.0.apk`**.
 3. Open the downloaded APK on your Android device.
 4. If prompted, allow your browser or file manager to install unknown apps, then tap **Install**.
 5. Launch **ChronoLab** from your app drawer.
 
-> Android is a separate package from the Windows installer. Check your device's compatibility before installing.
+> If you cannot install the APK, check your Android version and device compatibility.
 
 ---
 
