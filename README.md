@@ -7,8 +7,6 @@
 [![No Telemetry](https://img.shields.io/badge/Privacy-No%20Telemetry-brightgreen?style=for-the-badge)](#why-chronolab)
 [![Security](https://img.shields.io/badge/Security-Verification%20Process-informational?style=for-the-badge)](SECURITY-VERIFICATION.md)
 
-**Code signing:** See the [ChronoLab Code Signing Policy](CODE_SIGNING_POLICY.md) for the current status.
-
 ---
 
 ### 🎯 Why ChronoLab?
