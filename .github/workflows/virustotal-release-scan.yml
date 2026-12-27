@@ -48,34 +48,99 @@ jobs:
           echo "" >> VIRUSTOTAL-RESULT.md
           echo "Scan reports for the official Windows installer and Android APK attached to this release." >> VIRUSTOTAL-RESULT.md
           echo "" >> VIRUSTOTAL-RESULT.md
+
           while IFS= read -r FILE; do
             [ -n "$FILE" ] || continue
             NAME="$(basename "$FILE")"
             HASH="$(sha256sum "$FILE" | awk '{print $1}')"
-            echo "Submitting $NAME to VirusTotal..."
-            UPLOAD_URL="$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r '.data')"
-            test -n "$UPLOAD_URL" && test "$UPLOAD_URL" != "null"
-            RESPONSE="$(curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$FILE" "$UPLOAD_URL")"
-            ANALYSIS_ID="$(printf '%s' "$RESPONSE" | jq -r '.data.id')"
-            test -n "$ANALYSIS_ID" && test "$ANALYSIS_ID" != "null"
-            COMPLETED=0
-            for attempt in $(seq 1 30); do
-              ANALYSIS="$(curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/analyses/$ANALYSIS_ID")"
-              STATUS="$(printf '%s' "$ANALYSIS" | jq -r '.data.attributes.status')"
-              echo "$NAME analysis status: $STATUS (check $attempt/30)"
-              if [ "$STATUS" = "completed" ]; then COMPLETED=1; break; fi
-              sleep 30
-            done
-            if [ "$COMPLETED" -ne 1 ]; then
-              echo "Timed out waiting for VirusTotal analysis of $NAME" >&2
+            echo "Checking VirusTotal record for $NAME ($HASH)..."
+
+            REPORT_FILE="$(mktemp)"
+            HTTP_CODE="$(curl -sS -o "$REPORT_FILE" -w '%{http_code}' \
+              -H "x-apikey: $VT_API_KEY" \
+              "https://www.virustotal.com/api/v3/files/$HASH")"
+
+            if [ "$HTTP_CODE" = "200" ]; then
+              REPORT="$(cat "$REPORT_FILE")"
+              if ! printf '%s' "$REPORT" | jq -e '.data.attributes.last_analysis_stats' >/dev/null; then
+                echo "VirusTotal has a file record but no completed analysis statistics for $NAME." >&2
+                exit 1
+              fi
+              echo "Using the existing VirusTotal report for the exact file hash."
+            elif [ "$HTTP_CODE" = "404" ]; then
+              echo "No existing VirusTotal record. Uploading $NAME..."
+              UPLOAD_URL="$(curl -fsS -H "x-apikey: $VT_API_KEY" \
+                https://www.virustotal.com/api/v3/files/upload_url | jq -r '.data')"
+              test -n "$UPLOAD_URL" && test "$UPLOAD_URL" != "null"
+
+              UPLOAD_RESPONSE_FILE="$(mktemp)"
+              UPLOAD_CODE="$(curl -sS -o "$UPLOAD_RESPONSE_FILE" -w '%{http_code}' \
+                -H "x-apikey: $VT_API_KEY" -F "file=@$FILE" "$UPLOAD_URL")"
+
+              if [ "$UPLOAD_CODE" = "200" ] || [ "$UPLOAD_CODE" = "201" ]; then
+                RESPONSE="$(cat "$UPLOAD_RESPONSE_FILE")"
+                ANALYSIS_ID="$(printf '%s' "$RESPONSE" | jq -r '.data.id')"
+                test -n "$ANALYSIS_ID" && test "$ANALYSIS_ID" != "null"
+                COMPLETED=0
+                for attempt in $(seq 1 30); do
+                  ANALYSIS="$(curl -fsS -H "x-apikey: $VT_API_KEY" \
+                    "https://www.virustotal.com/api/v3/analyses/$ANALYSIS_ID")"
+                  STATUS="$(printf '%s' "$ANALYSIS" | jq -r '.data.attributes.status')"
+                  echo "$NAME analysis status: $STATUS (check $attempt/30)"
+                  if [ "$STATUS" = "completed" ]; then COMPLETED=1; break; fi
+                  sleep 30
+                done
+                if [ "$COMPLETED" -ne 1 ]; then
+                  echo "Timed out waiting for VirusTotal analysis of $NAME" >&2
+                  exit 1
+                fi
+
+                REPORT_CODE="$(curl -sS -o "$REPORT_FILE" -w '%{http_code}' \
+                  -H "x-apikey: $VT_API_KEY" \
+                  "https://www.virustotal.com/api/v3/files/$HASH")"
+                if [ "$REPORT_CODE" != "200" ]; then
+                  echo "Could not retrieve the completed VirusTotal report for $NAME (HTTP $REPORT_CODE)." >&2
+                  cat "$REPORT_FILE" >&2
+                  exit 1
+                fi
+                REPORT="$(cat "$REPORT_FILE")"
+              elif [ "$UPLOAD_CODE" = "409" ]; then
+                echo "VirusTotal reported a duplicate upload; retrieving the existing report..."
+                REPORT_CODE="$(curl -sS -o "$REPORT_FILE" -w '%{http_code}' \
+                  -H "x-apikey: $VT_API_KEY" \
+                  "https://www.virustotal.com/api/v3/files/$HASH")"
+                if [ "$REPORT_CODE" != "200" ]; then
+                  echo "Duplicate upload reported, but the existing VirusTotal report could not be retrieved (HTTP $REPORT_CODE)." >&2
+                  cat "$UPLOAD_RESPONSE_FILE" >&2
+                  exit 1
+                fi
+                REPORT="$(cat "$REPORT_FILE")"
+              else
+                echo "VirusTotal upload failed (HTTP $UPLOAD_CODE)." >&2
+                cat "$UPLOAD_RESPONSE_FILE" >&2
+                exit 1
+              fi
+
+              if ! printf '%s' "$REPORT" | jq -e '.data.attributes.last_analysis_stats' >/dev/null; then
+                echo "VirusTotal did not return completed analysis statistics for $NAME." >&2
+                exit 1
+              fi
+            else
+              echo "VirusTotal lookup failed for $NAME (HTTP $HTTP_CODE)." >&2
+              cat "$REPORT_FILE" >&2
               exit 1
             fi
-            REPORT="$(curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/files/$HASH")"
+
             MALICIOUS="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_stats.malicious // 0')"
             SUSPICIOUS="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_stats.suspicious // 0')"
             UNDETECTED="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_stats.undetected // 0')"
             DATE="$(printf '%s' "$REPORT" | jq -r '.data.attributes.last_analysis_date // 0')"
-            DATE_TEXT="$(date -u -d "@$DATE" '+%Y-%m-%d' 2>/dev/null || echo "Date unavailable")"
+            if [ "$DATE" -gt 0 ]; then
+              DATE_TEXT="$(date -u -d "@$DATE" '+%Y-%m-%d')"
+            else
+              DATE_TEXT="Date unavailable"
+            fi
+
             {
               echo "## $NAME"
               echo ""
@@ -87,11 +152,13 @@ jobs:
               echo "- **VirusTotal report:** https://www.virustotal.com/gui/file/$HASH"
               echo ""
             } >> VIRUSTOTAL-RESULT.md
+
             if [ "$MALICIOUS" -gt 0 ]; then
               echo "::error::$MALICIOUS VirusTotal engine(s) reported a malicious detection for $NAME."
               exit 1
             fi
           done < scan-files.txt
+
           cat VIRUSTOTAL-RESULT.md
 
       - name: Publish scan report and checksums to the GitHub Release
