@@ -56,6 +56,8 @@ Most study timers and Pomodoro apps are bloated with ads, paywalls, or browser t
 
 ### 📥 Download & Install
 
+For scan results and file checksums, see [ChronoLab Download Information](SECURITY-VERIFICATION.md).
+
 | Platform | How to run |
 | :--- | :--- |
 | **Windows** | Download the desktop installer. |
